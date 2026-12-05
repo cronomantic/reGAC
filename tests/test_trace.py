@@ -100,11 +100,12 @@ def test_the_window_lays_it_over_the_picture(tmp_path, monkeypatch):
     handed = iter([[], [key(pygame.K_t)], [key(pygame.K_t)],
                    [key(pygame.K_PLUS)], [key(pygame.K_q)]])
     monkeypatch.setattr(pygame.event, "get", lambda: next(handed))
-    viewer.run(EXAMPLE, 1, "spectrum", scale=3, trace=image)
+    window = viewer.Window(EXAMPLE, 1, "spectrum", scale=3, trace=image)
+    window.run()
 
     shown, hidden, again, more = screens[-4:]
-    edge = viewer.EDGE * 3              # the border round the picture
-    middle, side = (edge + 384, edge + 300), (edge + 20, edge + 300)
+    x, y, _wide, _high = window.layout.picture
+    middle, side = (x + 384, y + 300), (x + 20, y + 300)
     assert hidden.get_at(side) == shown.get_at(side), "the sides were touched"
     a, b, c = shown.get_at(middle), hidden.get_at(middle), more.get_at(middle)
     assert again.get_at(middle) == a

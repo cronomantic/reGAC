@@ -33,12 +33,14 @@ called are walked in their turn.  And the pointer says where it is in the
 coordinates the orders are written in, x from the left and y from the bottom.
 
 Everything but the window is here without pygame, so that it can be tested
-without one: `Steps` is the walking, `Viewer` what the keys do to it, and
-`run` the window.
+without one: `Steps` is the walking, `Viewer` what the keys do to it, `View`
+how close it is looked at and `Layout` where everything goes; `Window` is the
+window, with its buttons, the list of the orders and what is said under them.
 """
 
 import copy
 import json
+import math
 import os
 
 from .devices import border_colour, device_for, from_an_amstrad
@@ -105,24 +107,19 @@ def steps_of(gfx, picture_id, depth=0):
     return out
 
 
-def gac_point(x, y, width, height):
-    """Where a point of a view `width` by `height` falls, in the coordinates
-    the orders are written in; None off the picture."""
-    if not (0 <= x < width and 0 <= y < height):
-        return None
-    return x * SOURCE_WIDTH // width, MAX_Y - y * SOURCE_ROWS // height
-
-
-def read_adventure(path, machine):
+def read_adventure(path, machine, text=None):
     """An adventure out of a source, read for that machine, or out of a
-    JSON, which has nothing kept back for any machine."""
+    JSON, which has nothing kept back for any machine.  With `text`, the
+    source is that and not what is on the disk: what the window is drawing,
+    not yet saved.  What it takes in is read from beside it all the same."""
     if path.lower().endswith(".json"):
         with open(path, encoding="utf-8") as f:
             return json.load(f)
     from .srcparse import parse
 
-    with open(path, encoding="utf-8") as f:
-        text = f.read()
+    if text is None:
+        with open(path, encoding="utf-8", newline="") as f:
+            text = f.read()
     ddb = parse(text, os.path.basename(path),
                 os.path.dirname(os.path.abspath(path)),
                 machine=SOURCE_LABEL.get(machine, machine))
@@ -211,7 +208,13 @@ def described(step):
 
 class Viewer:
     """What is being looked at, and what the keys do to it.  Nothing here
-    draws: `run` does, from what this says."""
+    draws: `run` does, from what this says.
+
+    What is drawn is kept here, in the source as it would be written, and
+    written into the file only when it is saved; loading reads the file
+    again and lets go of what was not.  Until then the file is what it
+    was, and a mistake is put right by loading it again.
+    """
 
     def __init__(self, path, picture=None, machine=None, trace=None):
         self.path = path
@@ -223,18 +226,24 @@ class Viewer:
         self.machine = machine
         self.picture = picture
         self.highlight = True
-        self.stamp = None
+        self.stamp = None               # the files, as they were last looked at
+        self.text = None                # the source, as it is being drawn
+        self.saved = None               # and as the file has it
+        self.version = 0                # one more at every change to the text
+        self.outside = False            # the file was changed by somebody else
+        self.warned = None              # what has been warned of, to do it twice
         self.steps = None
         self.tool = SELECT              # what a click does
         self.pending = None             # the first point of a two point order
+        self.fresh = False              # and the button still down on it
         self.dragging = None            # (step, which point) being dragged
         self.snap = False               # points to the corners of cells
         self.taken_back = []            # (before, after) of every edit
         self.imported = None            # what --import brought in, said
         self.said = None                # the cautions, worked out once a picture
         self.measuring = None           # (picture, machine) being timed
-        self.measured = None            # (picture, machine, seconds or why, stamp)
-        self.reload()
+        self.measured = None            # (picture, machine, seconds or why, version)
+        self.load()
         if self.ddb is None:
             raise ValueError(self.error)
 
@@ -258,19 +267,82 @@ class Viewer:
         return tuple(out)
 
     def changed(self):
-        """Read it again if it was saved since; whether it was."""
-        if self.watched() == self.stamp:
+        """Read it again if it was saved since; whether it was.  The file
+        itself is not read over what is drawn and not saved: that is said,
+        and loading or saving decides.  A file it takes in is, as nothing
+        in it is drawn here."""
+        now = self.watched()
+        if now == self.stamp:
             return False
+        own = now[:1] != (self.stamp or ())[:1]
+        self.stamp = now
+        if own and self.unsaved():
+            self.outside = True
+        elif own:
+            self.load()
+        else:
+            self.reload()
+        return True
+
+    def unsaved(self):
+        return self.text != self.saved
+
+    def load(self):
+        """Read the file, and let go of whatever was drawn and not saved."""
+        self.stamp = self.watched()
+        if not self.path.lower().endswith(".json"):
+            with open(self.path, encoding="utf-8", newline="") as f:
+                self.text = self.saved = f.read()
+        self.outside = False
+        self.warned = None
+        self.taken_back.clear()
+        self.version += 1
         self.reload()
+
+    def save(self):
+        """Write what is drawn into the file.  Over a change somebody made
+        to it since, only when asked twice."""
+        if self.text is None or not self.unsaved() and not self.outside:
+            return
+        if self.outside and self.warned != "save":
+            self.warned = "save"
+            self.error = _("the source was changed outside since it was "
+                           "read: save again to write over it, or load it "
+                           "to take that")
+            return
+        with open(self.path, "w", encoding="utf-8", newline="") as f:
+            f.write(self.text)
+        self.saved = self.text
+        self.stamp = self.watched()
+        self.outside = False
+        self.warned = None
+        self.error = None
+
+    def load_asked(self):
+        """Load, and if that lets go of something, only when asked twice."""
+        if self.unsaved() and self.warned != "load":
+            self.warned = "load"
+            self.error = _("what is drawn is not saved: load again to let go "
+                           "of it")
+            return
+        self.load()
+
+    def leaving(self):
+        """Whether the window can be closed: with something not saved, only
+        when asked twice."""
+        if self.unsaved() and self.warned != "leave":
+            self.warned = "leave"
+            self.error = _("what is drawn is not saved: close again to let "
+                           "go of it, or save it")
+            return False
         return True
 
     def reload(self):
         """Read the adventure again, and keep the picture that was there if
         this one does not read: a source half written is the usual case."""
-        self.stamp = self.watched()
         machine = self.machine or "spectrum"
         try:
-            ddb = read_adventure(self.path, machine)
+            ddb = read_adventure(self.path, machine, self.text)
         except Exception as e:          # whatever the source says is wrong
             self.error = str(e)
             return
@@ -325,7 +397,7 @@ class Viewer:
         self.machine = machines[(at + by) % len(machines)]
         count = self.steps.count
         try:
-            self.ddb = read_adventure(self.path, self.machine)
+            self.ddb = read_adventure(self.path, self.machine, self.text)
         except Exception as e:          # what it says for this machine
             self.error = str(e)
         self.show(count)
@@ -334,7 +406,8 @@ class Viewer:
     #
     # What is drawn is written into the source at once, as a line of the
     # picture's entry, and the source read again: the window shows what the
-    # source says and nothing else.  A new order goes after the one the
+    # source says and nothing else.  The source in memory, that is, which
+    # goes into the file when it is saved.  A new order goes after the one the
     # cursor is on -- a fill depends on what is drawn before it -- and belongs
     # to the picture being looked at, even when the cursor is inside one it
     # calls: that goes after the CALL.  Only the picture's own orders can be
@@ -344,7 +417,7 @@ class Viewer:
         from .gfxedit import Picture
 
         return Picture(self.path, self.picture,
-                       SOURCE_LABEL.get(self.machine, self.machine))
+                       SOURCE_LABEL.get(self.machine, self.machine), self.text)
 
     def at_cursor(self):
         """How many of the picture's own orders are drawn at the cursor,
@@ -370,11 +443,15 @@ class Viewer:
         if picture.why_not:
             self.error = picture.why_not
             return False
-        text = make(picture)
-        self.taken_back.append((picture.text, text))
-        picture.write(text)
-        self.reload()
+        self.taken_back.append(self.text)
+        self.changed_to(make(picture))
         return self.error is None
+
+    def changed_to(self, text):
+        self.text = text
+        self.version += 1
+        self.warned = None
+        self.reload()
 
     def add(self, *texts):
         """Orders, as they are written, after the one at the cursor: one edit
@@ -397,8 +474,9 @@ class Viewer:
         if not orders:
             self.error = _("there is nothing in {file} to draw", file=name)
         elif self.add(*(written(order) for order in orders)):
-            self.imported = _("imported: {count} orders from {file}  (ctrl-z "
-                              "takes them out)", count=len(orders), file=name)
+            self.imported = _("imported: {count} orders from {file}, not "
+                              "saved  (ctrl-z takes them out, ctrl-s saves "
+                              "them)", count=len(orders), file=name)
         return left_out
 
     def delete(self):
@@ -413,6 +491,24 @@ class Viewer:
         if self.write(lambda p: p.deleted(number - 1)):
             self.cursor_to(number - 1)
 
+    def own(self, step):
+        """Whether the order of step `step` is the picture's own; if not,
+        it is said that it is changed in the one it is in."""
+        if self.steps.steps[step][0]:
+            self.error = _("that order is the picture's it calls: change it "
+                           "in that one")
+            return False
+        return True
+
+    def rewrite(self, step, text):
+        """Write the order of step `step` again, as `text` says."""
+        if not self.own(step):
+            return
+        number = self.steps.steps[step][2]
+        count = self.steps.count
+        if self.write(lambda p: p.rewritten(number - 1, text)):
+            self.steps.go(count)
+
     def move(self, step, which, point):
         """Put point `which` of the order of step `step` at `point`."""
         from .gfxedit import moved, written
@@ -424,22 +520,12 @@ class Viewer:
             self.steps.go(count)
 
     def take_back(self):
-        """Undo the last edit, if the source is still what it left."""
+        """Undo the last edit."""
         if not self.taken_back:
             return
-        before, after = self.taken_back.pop()
-        with open(self.path, encoding="utf-8", newline="") as f:
-            now = f.read()
-        if now != after:
-            self.error = _("the source was changed since: nothing taken "
-                           "back")
-            self.taken_back.clear()
-            return
-        with open(self.path, "w", encoding="utf-8", newline="") as f:
-            f.write(before)
         self.imported = None            # whatever it said may be gone
         count = self.steps.count
-        self.reload()
+        self.changed_to(self.taken_back.pop())
         self.steps.go(count)
 
     def handles(self):
@@ -475,8 +561,11 @@ class Viewer:
 
     def choose(self, tool):
         self.tool = tool
-        self.pending = None
-        self.dragging = None
+        self.cancel()
+
+    # A line, a rectangle or an ellipse is drawn either way: the button
+    # pressed on one point and let go on the other, or let go where it went
+    # down and the other point clicked after.
 
     def press(self, point):
         """The button went down on `point`."""
@@ -487,23 +576,33 @@ class Viewer:
             self.add(f"{self.tool} {x} {y}")
         elif self.pending is None:
             self.pending = (x, y)
+            self.fresh = True
         else:
-            x0, y0 = self.pending
-            self.pending = None
-            self.add(f"{self.tool} {x0} {y0} {x} {y}")
+            self.finish((x, y))
 
     def release(self, point):
         """The button came up on `point`: the end of a drag."""
-        if self.dragging is None:
-            return
-        step, which, was = self.dragging
-        self.dragging = None
-        point = self.snapped(point)
-        if point != was:
-            self.move(step, which, point)
+        if self.dragging is not None:
+            step, which, was = self.dragging
+            self.dragging = None
+            point = self.snapped(point)
+            if point != was:
+                self.move(step, which, point)
+        elif self.pending is not None and self.fresh:
+            self.fresh = False
+            point = self.snapped(point)
+            if point != self.pending:   # dragged: otherwise a second click
+                self.finish(point)
+
+    def finish(self, point):
+        """The second point of a two point order, which writes it."""
+        (x0, y0), (x, y) = self.pending, point
+        self.cancel()
+        self.add(f"{self.tool} {x0} {y0} {x} {y}")
 
     def cancel(self):
         self.pending = None
+        self.fresh = False
         self.dragging = None
 
     # -- cautions and the time -----------------------------------------------
@@ -535,7 +634,7 @@ class Viewer:
         if self.measuring:
             return
         asked = (self.picture, self.machine)
-        ddb, stamp = json.loads(json.dumps(self.ddb)), self.stamp
+        ddb, version = json.loads(json.dumps(self.ddb)), self.version
         self.measuring = asked
 
         def work():
@@ -543,7 +642,7 @@ class Viewer:
                 seconds = measure(ddb, asked[0], asked[1])
             except Exception as e:      # the emulator's, whatever it was
                 seconds = _("it could not be measured: {error}", error=e)
-            self.measured = (asked[0], asked[1], seconds, stamp)
+            self.measured = (asked[0], asked[1], seconds, version)
             self.measuring = None
 
         if threaded:
@@ -564,14 +663,14 @@ class Viewer:
                      picture=picture, machine=machine), 0
         if not self.measured:
             return _("time: c measures it on the machine"), 0
-        picture, machine, seconds, stamp = self.measured
+        picture, machine, seconds, version = self.measured
         if isinstance(seconds, str):
             return _("time: #{picture} on {machine}: {said}", picture=picture,
                      machine=machine, said=seconds), 2
         if seconds is None:
             return _("time: #{picture} on {machine} never finished",
                      picture=picture, machine=machine), 2
-        old = _("  (before the last change)") if stamp != self.stamp else ""
+        old = _("  (before the last change)") if version != self.version else ""
         bad = 2 if seconds > TOO_SLOW else 1 if seconds > SLOW else 0
         verdict = (_("more than a player will wait") if bad == 2 else
                    _("slow") if bad == 1 else _("within the budget"))
@@ -615,42 +714,122 @@ class Viewer:
 
     # -- what is said about it --------------------------------------------
 
-    def lines(self, pointer=None):
-        """What goes under the picture, a line each."""
-        steps = self.steps
-        out = [_("#{picture} on {machine}    order {count} of {orders}",
-                 picture=self.picture,
-                 machine="pc" if self.machine == "cga" else self.machine,
-                 count=steps.count, orders=len(steps.steps))]
-        if steps.count:
-            out.append(_("last: {order}",
-                         order=described(steps.steps[steps.count - 1])))
-        else:
-            out.append(_("last: nothing drawn yet"))
-        if steps.count < len(steps.steps):
-            out.append(_("next: {order}",
-                         order=described(steps.steps[steps.count])))
-        else:
-            out.append(_("next: the picture is finished"))
-        out.append(f"x {pointer[0]}  y {pointer[1]}" if pointer else "")
+    def machine_name(self):
+        return "pc" if self.machine == "cga" else self.machine
+
+    def where(self):
+        """Where the cursor is, said, and whether it is saved."""
+        said = _("#{picture} on {machine}    order {count} of {orders}",
+                 picture=self.picture, machine=self.machine_name(),
+                 count=self.steps.count, orders=len(self.steps.steps))
+        if self.outside:
+            said += "    " + _("the source was changed outside")
+        elif self.unsaved():
+            said += "    " + _("not saved")
+        return said
+
+    def listed(self):
+        """The orders the picture runs, as the list beside it has them: a
+        line each, those of a picture it calls under the CALL and set in."""
+        out = []
+        for depth, picture, number, order in self.steps.steps:
+            words = " ".join(str(part) for part in order)
+            if depth:
+                out.append(f"{'  ' * depth}#{picture}.{number} {words}")
+            else:
+                out.append(f"{number:3d}  {words}")
         return out
 
 
-KEYS_HELP = (
-    N_("left/right an order (shift ten, ctrl a hundred)  home/end  "
-       "page up/down a picture  m machine  h light  q quit"),
-    N_("draw: l line  r rect  e ellipse  p plot  f fill  b bgfill  s shade  "
-       "v move points"),
-    N_("g snap to cells  del take out  enter write an order  ctrl-z undo  "
-       "right button or esc: let go"),
-    N_("n the next caution  c time it on the machine  t trace  +/- more or "
-       "less of it"),
+# -- the window -----------------------------------------------------------------
+#
+# Along the top the buttons, which do what the keys do: with the pointer on
+# one, the line under the picture says what it does and which key does the
+# same.  Beside the picture the list of its orders, the cursor's lit, which a
+# click goes to and a double click changes.  Under both, what is said about
+# it.  The window takes any size, and the picture, border and all, grows into
+# it in whole pixels.  The wheel brings it closer about the pointer, and the
+# middle button, or the space bar held, drags it about.
+
+# The buttons, in groups: (name, label, what it does and its key).  A tool's
+# label is the order it writes, the word the source has.  One with nothing it
+# does is not pressed: its label says which picture, or which machine.
+FILES = (
+    ("save", N_("save"), N_("write what is drawn into the source  (ctrl-s)")),
+    ("load", N_("load"), N_("read the source again, letting go of what is not "
+                            "saved  (ctrl-r)")),
 )
-TOOL_KEYS = {"l": "LINE", "r": "RECT", "e": "ELLIPSE", "p": "PLOT",
-             "f": "FILL", "b": "BGFILL", "s": "SHADE", "v": SELECT}
+TOOLS = (
+    (SELECT, N_("move"), N_("move: drag a point of an order  (v)")),
+    ("LINE", "LINE", N_("a line: drag from one end to the other, or click "
+                        "both  (l)")),
+    ("RECT", "RECT", N_("a rectangle: drag from corner to corner, or click "
+                        "both  (r)")),
+    ("ELLIPSE", "ELLIPSE", N_("an ellipse: drag from the centre to how far "
+                              "it reaches, or click both  (e)")),
+    ("PLOT", "PLOT", N_("a point: click it  (p)")),
+    ("FILL", "FILL", N_("a fill: click where it starts  (f)")),
+    ("BGFILL", "BGFILL", N_("a fill that puts its pixels out: click where it "
+                            "starts  (b)")),
+    ("SHADE", "SHADE", N_("a fill in half tones: click where it starts  "
+                          "(s)")),
+)
+EDITS = (
+    ("undo", N_("undo"), N_("undo the last change  (ctrl-z)")),
+    ("delete", N_("take out"), N_("take out the order at the cursor  (del)")),
+    ("type", N_("write"), N_("write an order by hand, after the cursor  "
+                             "(enter)")),
+    ("change", N_("change"), N_("change the order at the cursor by hand  "
+                                "(f2, or a double click in the list)")),
+    ("snap", N_("cells"), N_("clicks to the corners of the cells of eight  "
+                             "(g)")),
+)
+WALKING = (
+    ("first", "|<", N_("to the start of the picture  (home)")),
+    ("back", "<", N_("an order back  (left; shift ten, ctrl a hundred)")),
+    ("forward", ">", N_("an order on  (right; shift ten, ctrl a hundred)")),
+    ("last", ">|", N_("to the end of the picture  (end)")),
+)
+PICTURES = (
+    ("picture-", "<", N_("the picture before  (page up)")),
+    ("picture", "#{picture}", None),
+    ("picture+", ">", N_("the picture after  (page down)")),
+)
+MACHINES = (
+    ("machine-", "<", N_("the machine before  (shift-m)")),
+    ("machine", "{machine}", None),
+    ("machine+", ">", N_("the machine after  (m)")),
+)
+LOOKING = (
+    ("light", N_("light"), N_("light up what the last order drew  (h)")),
+    ("zoom-", N_("zoom -"), N_("further away  (the wheel, on the picture)")),
+    ("zoom+", N_("zoom +"), N_("closer  (the wheel, on the picture; the "
+                               "middle button or the space bar drags it)")),
+    ("whole", "1:1", N_("the whole picture again  (0)")),
+    ("caution", N_("next caution"), N_("to the next order there is "
+                                       "something to say about  (n)")),
+    ("time", N_("time it"), N_("time the picture on the machine, in the "
+                               "emulator  (c)")),
+)
+TRACING = (
+    ("trace", N_("trace"), N_("show or hide the image to trace  (t)")),
+    ("trace-", N_("less"), N_("less of the image  (-)")),
+    ("trace+", N_("more"), N_("more of the image  (+)")),
+)
+
+# The keys, by the button they press; the rest are in Window.key.
+KEYS = {"v": SELECT, "l": "LINE", "r": "RECT", "e": "ELLIPSE", "p": "PLOT",
+        "f": "FILL", "b": "BGFILL", "s": "SHADE", "g": "snap", "h": "light",
+        "t": "trace", "n": "caution", "c": "time", "0": "whole",
+        "home": "first", "end": "last", "page up": "picture-",
+        "page down": "picture+", "delete": "delete", "return": "type",
+        "f2": "change", "+": "trace+", "=": "trace+", "[+]": "trace+",
+        "-": "trace-", "[-]": "trace-"}
 WHAT_NEXT = {SELECT: N_("drag a point to move it"),
-             "LINE": N_("click the two ends"), "RECT": N_("click two corners"),
-             "ELLIPSE": N_("click the centre, then how far it reaches"),
+             "LINE": N_("drag from one end to the other, or click both"),
+             "RECT": N_("drag from corner to corner, or click both"),
+             "ELLIPSE": N_("drag from the centre to how far it reaches, or "
+                           "click both"),
              "PLOT": N_("click the point"), "FILL": N_("click where it starts"),
              "BGFILL": N_("click where it starts"),
              "SHADE": N_("click where it starts")}
@@ -658,232 +837,624 @@ WHAT_NEXT = {SELECT: N_("drag a point to move it"),
 SECOND = {"LINE": N_("click the other end"),
           "RECT": N_("click the other corner"),
           "ELLIPSE": N_("click how far it reaches")}
+
+ZOOMS = (1, 2, 3, 4, 6, 8)
+LIST_WIDTH = 300                # the list of orders, at its widest
+STATUS_LINES = 7                # what is said under the picture
+GAP = 4                         # between buttons, and round everything
+GROUP_GAP = 14                  # between groups of them
+DOUBLE_CLICK = 400              # milliseconds
+
 RUBBER = (255, 220, 0)          # what is being drawn, before it is
 CAUTION = (255, 150, 40)
 TIME_OK = (120, 220, 120)
 HANDLE = (0, 200, 255)
+ERROR = (255, 90, 90)
+TEXT = (230, 230, 230)
+DIM = (120, 120, 120)
+BACKGROUND = (24, 24, 28)
+LIST_BACKGROUND = (16, 16, 20)
+BUTTON = (55, 55, 64)
+BUTTON_HOVER = (80, 80, 94)
+BUTTON_ON = (40, 90, 150)
+CURSOR_ROW = (40, 60, 100)
 
 
-def run(path, picture=None, machine=None, scale=3, trace=None, svg=None):
-    """The window, until it is closed.  With `svg`, its outlines go into the
-    picture first."""
-    import pygame
+def button_groups(trace):
+    groups = [FILES, TOOLS, EDITS, WALKING, PICTURES, MACHINES, LOOKING]
+    return groups + [TRACING] if trace else groups
 
-    viewer = Viewer(path, picture, machine, trace)
-    if svg:
-        for text in viewer.import_svg(svg):
-            print(text)
-        print(viewer.imported or viewer.error)
-    pygame.init()
-    pygame.key.set_repeat(300, 40)
-    width, height = SOURCE_WIDTH * scale, SOURCE_ROWS * scale
-    edge = EDGE * scale                 # the border, all round the picture
-    font = pygame.font.Font(None, 22)
-    line = font.get_linesize()
-    panel = line * 14 + 8
-    screen = pygame.display.set_mode((width + 2 * edge,
-                                      height + 2 * edge + panel))
-    # what is drawn on the picture, with its corner at the picture's: the
-    # mouse is taken back by the edge to come to the same place
-    canvas = screen.subsurface((edge, edge, width, height))
-    pygame.display.set_caption(f"regac draw {os.path.basename(path)}")
-    clock = pygame.time.Clock()
-    pointer = None
-    images = {}                         # an image to trace, by its file
-    typing = None                       # an order being written, or None
-    drawn = None                        # what the window was drawn from
-    idle = 0
 
-    def traced(found):
-        """The image, sized to lie over the picture, or None if it will
-        not read."""
-        if found not in images:
-            try:
-                whole = pygame.image.load(found)
-            except (pygame.error, OSError) as e:
-                images[found] = e
-            else:
-                x, y, wide, high = fitted(*whole.get_size(), width, height)
-                images[found] = (pygame.transform.smoothscale(
-                    whole.convert(), (wide, high)), (x, y))
-        return images[found]
+class View:
+    """How close the picture is looked at, and which part of it: `zoom`
+    times, from the point (`left`, `top`) of the picture, counted in its
+    pixels from the top left."""
 
-    def on_screen(point):
-        x, y = point
-        return (int((x + 0.5) * width / SOURCE_WIDTH),
-                int((MAX_Y - y + 0.5) * height / SOURCE_ROWS))
+    def __init__(self):
+        self.zoom = 1
+        self.left = self.top = 0.0
 
-    while True:
-        for event in pygame.event.get():
-            drawn = None
-            if event.type == pygame.QUIT:
-                pygame.quit()
-                return
-            if event.type == pygame.MOUSEMOTION:
-                pointer = gac_point(event.pos[0] - edge, event.pos[1] - edge,
-                                    width, height)
-            elif event.type == pygame.MOUSEBUTTONDOWN:
-                at = gac_point(event.pos[0] - edge, event.pos[1] - edge,
-                               width, height)
-                if event.button == 3:
-                    viewer.cancel()
-                elif event.button == 1 and at:
-                    viewer.press(at)
-            elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
-                at = gac_point(event.pos[0] - edge, event.pos[1] - edge,
-                               width, height)
+    def wide(self):
+        return SOURCE_WIDTH / self.zoom
+
+    def high(self):
+        return SOURCE_ROWS / self.zoom
+
+    def hold(self):
+        """Nothing but the picture seen."""
+        self.left = min(max(self.left, 0.0), SOURCE_WIDTH - self.wide())
+        self.top = min(max(self.top, 0.0), SOURCE_ROWS - self.high())
+
+    def zoom_to(self, zoom, about=None):
+        """`zoom` times closer, the point `about` -- in the picture's pixels
+        from the top left -- staying where it is on the screen; the middle
+        of what is seen if there is none."""
+        if about is None:
+            about = (self.left + self.wide() / 2, self.top + self.high() / 2)
+        u, v = about
+        self.left = u - (u - self.left) * self.zoom / zoom
+        self.top = v - (v - self.top) * self.zoom / zoom
+        self.zoom = zoom
+        self.hold()
+
+    def closer(self, by, about=None):
+        """A step of ZOOMS closer, or further away with `by` below nought."""
+        at = ZOOMS.index(self.zoom) if self.zoom in ZOOMS else 0
+        self.zoom_to(ZOOMS[max(0, min(len(ZOOMS) - 1, at + by))], about)
+
+    def drag(self, across, down):
+        """What is seen moved with the pointer, by that many of the
+        picture's pixels."""
+        self.left -= across
+        self.top -= down
+        self.hold()
+
+    def under(self, pos, place):
+        """The point of the picture, in its pixels from the top left, under
+        a point of the screen, the picture laid at `place` (x, y, wide,
+        high)."""
+        x, y, wide, high = place
+        return (self.left + (pos[0] - x) * SOURCE_WIDTH / wide / self.zoom,
+                self.top + (pos[1] - y) * SOURCE_ROWS / high / self.zoom)
+
+    def to_picture(self, pos, place):
+        """The point under a point of the screen in the coordinates the
+        orders are written in; None off the picture."""
+        x, y, wide, high = place
+        if not (x <= pos[0] < x + wide and y <= pos[1] < y + high):
+            return None
+        u, v = self.under(pos, place)
+        return (min(int(u), SOURCE_WIDTH - 1),
+                MAX_Y - min(int(v), SOURCE_ROWS - 1))
+
+    def to_screen(self, point, place):
+        """Where the middle of a point of the orders is on the screen."""
+        x, y, wide, high = place
+        return (int(x + (point[0] + 0.5 - self.left)
+                    * wide / SOURCE_WIDTH * self.zoom),
+                int(y + (MAX_Y - point[1] + 0.5 - self.top)
+                    * high / SOURCE_ROWS * self.zoom))
+
+
+class Layout:
+    """Where everything goes in a window of `size`: the buttons, each with
+    its rectangle, a group kept on one row; the picture with its border
+    round it, as big as it fits in whole pixels, or smaller if it fits in
+    none; the list of orders beside it; and what is said, under both.
+    `label` says what a button says and `measure` how wide that is."""
+
+    def __init__(self, size, groups, label, measure, line):
+        wide, high = size
+        tall = line + 8
+        self.line = line
+        self.buttons = []
+        x, y = GAP, GAP
+        for group in groups:
+            sizes = [max(tall, measure(label(button)) + 14) for button in group]
+            if x > GAP and x + sum(sizes) + GAP * len(sizes) > wide:
+                x, y = GAP, y + tall + GAP
+            for button, w in zip(group, sizes):
+                self.buttons.append((button, (x, y, w, tall)))
+                x += w + GAP
+            x += GROUP_GAP
+        top = y + tall + GAP
+        said = STATUS_LINES * line + 2 * GAP
+        listed = min(LIST_WIDTH, wide // 3)
+        room = (max(1, wide - listed), max(1, high - top - said))
+        framed = (SOURCE_WIDTH + 2 * EDGE, SOURCE_ROWS + 2 * EDGE)
+        fit = min(room[0] / framed[0], room[1] / framed[1])
+        self.scale = int(fit) if fit >= 1 else fit
+        frame_wide = int(framed[0] * self.scale)
+        frame_high = int(framed[1] * self.scale)
+        fx, fy = (room[0] - frame_wide) // 2, top + (room[1] - frame_high) // 2
+        edge = int(EDGE * self.scale)
+        self.frame = (fx, fy, frame_wide, frame_high)
+        self.picture = (fx + edge, fy + edge, frame_wide - 2 * edge,
+                        frame_high - 2 * edge)
+        self.list = (wide - listed, top, listed, room[1])
+        self.said = (GAP, high - said + GAP)
+
+    def button_at(self, pos):
+        for button, (x, y, w, h) in self.buttons:
+            if x <= pos[0] < x + w and y <= pos[1] < y + h:
+                return button
+        return None
+
+    def in_list(self, pos):
+        x, y, w, h = self.list
+        return x <= pos[0] < x + w and y <= pos[1] < y + h
+
+    def rows(self):
+        """How many orders the list has room for."""
+        return max(1, self.list[3] // self.line)
+
+
+def size_for(scale, groups, label, measure, line):
+    """A window with the picture in it at `scale`, and the list beside it."""
+    wide = (SOURCE_WIDTH + 2 * EDGE) * scale + LIST_WIDTH
+    top = Layout((wide, 10 ** 5), groups, label, measure, line).list[1]
+    return (wide, top + (SOURCE_ROWS + 2 * EDGE) * scale
+            + STATUS_LINES * line + 2 * GAP)
+
+
+class Window:
+    """The window, with the picture in it, until it is closed: `run`.  With
+    `svg`, its outlines go into the picture first."""
+
+    def __init__(self, path, picture=None, machine=None, scale=3, trace=None,
+                 svg=None):
+        import pygame
+
+        self.pygame = pygame
+        self.viewer = Viewer(path, picture, machine, trace)
+        if svg:
+            for text in self.viewer.import_svg(svg):
+                print(text)
+            print(self.viewer.imported or self.viewer.error)
+        pygame.init()
+        pygame.key.set_repeat(300, 40)
+        self.font = pygame.font.Font(None, 22)
+        self.line = self.font.get_linesize()
+        self.groups = button_groups(trace)
+        self.view = View()
+        self.pointer = None             # in the coordinates of the orders
+        self.mouse = (-1, -1)           # on the screen
+        self.typing = None              # an order being written, or None
+        self.changing = None            # the step it is written over, or None
+        self.panning = None             # (where the drag began, view there)
+        self.space = False              # the space bar held down
+        self.list_top = 0               # the first row the list shows
+        self.followed = None            # the cursor the list last went to
+        self.clicked = (None, 0)        # (row, when): for a double click
+        self.images = {}                # an image to trace, by its file
+        self.laid = {}                  # what was last laid, and where
+        self.screen = pygame.display.set_mode(
+            size_for(scale, self.groups, self.label, self.measure, self.line),
+            pygame.RESIZABLE)
+        self.path = path
+        self.caption = None
+        self.lay_out()
+
+    def measure(self, text):
+        return self.font.size(text)[0]
+
+    def label(self, button):
+        viewer = self.viewer
+        return _(button[1], picture=viewer.picture,
+                 machine=viewer.machine_name())
+
+    def lay_out(self):
+        self.layout = Layout(self.screen.get_size(), self.groups, self.label,
+                             self.measure, self.line)
+
+    def on_screen(self, point):
+        return self.view.to_screen(point, self.layout.picture)
+
+    def at(self, pos):
+        return self.view.to_picture(pos, self.layout.picture)
+
+    # -- what is done -------------------------------------------------------
+
+    def run(self):
+        pygame = self.pygame
+        clock = pygame.time.Clock()
+        drawn = None                    # what the window was drawn from
+        idle = 0
+        while True:
+            for event in pygame.event.get():
+                drawn = None
+                if self.handle(event) is False and self.viewer.leaving():
+                    pygame.quit()
+                    return
+            idle += clock.tick(30)
+            if idle >= 300:             # a look at the file three times a second
+                idle = 0
+                if self.viewer.changed():
+                    drawn = None
+            viewer = self.viewer
+            state = (viewer.steps, viewer.steps.count, viewer.measuring,
+                     viewer.measured, viewer.error, viewer.outside)
+            if state != drawn:
+                drawn = state
+                self.draw()
+
+    def handle(self, event):
+        """What an event does; False if it closes the window."""
+        pygame, viewer = self.pygame, self.viewer
+        if event.type == pygame.QUIT:
+            return False
+        if event.type == pygame.VIDEORESIZE:
+            self.screen = pygame.display.get_surface()
+        elif event.type == pygame.MOUSEMOTION:
+            self.mouse = event.pos
+            if self.panning:
+                (x, y), (left, top) = self.panning
+                place = self.layout.picture
+                self.view.left, self.view.top = left, top
+                self.view.drag(
+                    (event.pos[0] - x) * SOURCE_WIDTH / place[2] / self.view.zoom,
+                    (event.pos[1] - y) * SOURCE_ROWS / place[3] / self.view.zoom)
+            self.pointer = self.at(event.pos)
+        elif event.type == pygame.MOUSEWHEEL:
+            pos = pygame.mouse.get_pos()
+            if self.layout.in_list(pos):
+                self.scroll(-3 * event.y)
+            elif self.at(pos) and event.y:
+                self.view.closer(1 if event.y > 0 else -1,
+                                 self.view.under(pos, self.layout.picture))
+                self.pointer = self.at(pos)
+        elif event.type == pygame.MOUSEBUTTONDOWN:
+            self.mouse = event.pos
+            if event.button == 2 or (event.button == 1 and self.space):
+                if self.at(event.pos):
+                    self.panning = (event.pos, (self.view.left, self.view.top))
+            elif event.button == 3:
+                viewer.cancel()
+            elif event.button == 1:
+                button = self.layout.button_at(event.pos)
+                if button:
+                    shift = pygame.key.get_mods() & pygame.KMOD_SHIFT
+                    self.do(button[0], 10 if shift else 1)
+                elif self.layout.in_list(event.pos):
+                    self.click_list(event.pos)
+                elif self.at(event.pos):
+                    viewer.press(self.at(event.pos))
+        elif event.type == pygame.MOUSEBUTTONUP:
+            if self.panning and event.button in (1, 2):
+                self.panning = None
+            elif event.button == 1:
+                at = self.at(event.pos)
                 if at:
                     viewer.release(at)
                 else:
                     viewer.cancel()
-            elif event.type == pygame.TEXTINPUT and typing is not None:
-                typing += event.text.upper()
-            elif event.type == pygame.KEYDOWN:
-                key = event.key
-                if typing is not None:
-                    if key == pygame.K_RETURN:
-                        if typing.strip():
-                            viewer.add(typing)
-                        typing = None
-                    elif key == pygame.K_ESCAPE:
-                        typing = None
-                    elif key == pygame.K_BACKSPACE:
-                        typing = typing[:-1]
-                    continue
-                shift = event.mod & pygame.KMOD_SHIFT
-                ctrl = event.mod & pygame.KMOD_CTRL
-                stride = 100 if ctrl else 10 if shift else 1
-                name = pygame.key.name(key)
-                if key == pygame.K_q:
-                    pygame.quit()
-                    return
-                elif key == pygame.K_ESCAPE:
-                    viewer.cancel()
-                    viewer.choose(SELECT)
-                elif ctrl and key == pygame.K_z:
-                    viewer.take_back()
-                elif key == pygame.K_RIGHT:
-                    viewer.step(stride)
-                elif key == pygame.K_LEFT:
-                    viewer.step(-stride)
-                elif key == pygame.K_HOME:
-                    viewer.first()
-                elif key == pygame.K_END:
-                    viewer.last()
-                elif key == pygame.K_PAGEDOWN:
-                    viewer.other_picture(1)
-                elif key == pygame.K_PAGEUP:
-                    viewer.other_picture(-1)
-                elif key == pygame.K_m:
-                    viewer.other_machine(-1 if shift else 1)
-                elif key == pygame.K_h:
-                    viewer.highlight = not viewer.highlight
-                elif key == pygame.K_g:
-                    viewer.snap = not viewer.snap
-                elif key == pygame.K_t:
-                    viewer.trace_on = not viewer.trace_on
-                elif key == pygame.K_n:
-                    viewer.next_caution()
-                elif key == pygame.K_c:
-                    viewer.start_measuring()
-                elif key in (pygame.K_PLUS, pygame.K_KP_PLUS, pygame.K_EQUALS):
-                    viewer.stronger_trace(0.1)
-                elif key in (pygame.K_MINUS, pygame.K_KP_MINUS):
-                    viewer.stronger_trace(-0.1)
-                elif key == pygame.K_DELETE:
-                    viewer.delete()
-                elif key == pygame.K_RETURN:
-                    typing = ""
-                elif name in TOOL_KEYS:
-                    viewer.choose(TOOL_KEYS[name])
-        idle += clock.tick(30)
-        if idle >= 300:                 # a look at the file three times a second
-            idle = 0
-            if viewer.changed():
-                drawn = None
-        state = (viewer.steps, viewer.steps.count, viewer.highlight, pointer,
-                 viewer.error, viewer.tool, viewer.pending, viewer.dragging,
-                 viewer.snap, typing, viewer.picture, viewer.trace_on,
-                 viewer.trace_alpha, viewer.measuring, viewer.measured)
-        if state == drawn:
-            continue
-        drawn = state
-        screen.fill((0, 0, 0))
-        screen.fill(viewer.steps.border(),
-                    (0, 0, width + 2 * edge, height + 2 * edge))
-        canvas.blit(pygame.transform.scale(picture_surface(pygame, viewer),
-                                           (width, height)), (0, 0))
+        elif event.type == pygame.TEXTINPUT and self.typing is not None:
+            self.typing += event.text.upper()
+        elif event.type == pygame.KEYUP and event.key == pygame.K_SPACE:
+            self.space = False
+        elif event.type == pygame.KEYDOWN:
+            return self.key(event)
+        return None
+
+    def key(self, event):
+        pygame, viewer = self.pygame, self.viewer
+        key = event.key
+        if self.typing is not None:
+            if key == pygame.K_RETURN:
+                self.typed()
+            elif key == pygame.K_ESCAPE:
+                self.typing = self.changing = None
+            elif key == pygame.K_BACKSPACE:
+                self.typing = self.typing[:-1]
+            return None
+        shift = event.mod & pygame.KMOD_SHIFT
+        ctrl = event.mod & pygame.KMOD_CTRL
+        stride = 100 if ctrl else 10 if shift else 1
+        name = pygame.key.name(key)
+        if key == pygame.K_q:
+            return False
+        if key == pygame.K_SPACE:
+            self.space = True
+        elif key == pygame.K_ESCAPE:
+            viewer.choose(SELECT)
+        elif ctrl and key == pygame.K_z:
+            self.do("undo")
+        elif ctrl and key == pygame.K_s:
+            self.do("save")
+        elif ctrl and key == pygame.K_r:
+            self.do("load")
+        elif key == pygame.K_RIGHT:
+            self.do("forward", stride)
+        elif key == pygame.K_LEFT:
+            self.do("back", stride)
+        elif key == pygame.K_m:
+            self.do("machine-" if shift else "machine+")
+        elif name in KEYS:
+            self.do(KEYS[name])
+        return None
+
+    def do(self, name, stride=1):
+        """What a button does, and the key that is the same."""
+        viewer = self.viewer
+        if name == SELECT or name in ONE_POINT + TWO_POINTS:
+            viewer.choose(name)
+        elif name == "save":
+            viewer.save()
+        elif name == "load":
+            viewer.load_asked()
+        elif name == "undo":
+            viewer.take_back()
+        elif name == "delete":
+            viewer.delete()
+        elif name == "type":
+            self.typing, self.changing = "", None
+        elif name == "change":
+            self.change(viewer.steps.count - 1)
+        elif name == "snap":
+            viewer.snap = not viewer.snap
+        elif name == "first":
+            viewer.first()
+        elif name == "back":
+            viewer.step(-stride)
+        elif name == "forward":
+            viewer.step(stride)
+        elif name == "last":
+            viewer.last()
+        elif name in ("picture-", "picture+"):
+            viewer.other_picture(-1 if name == "picture-" else 1)
+        elif name in ("machine-", "machine+"):
+            viewer.other_machine(-1 if name == "machine-" else 1)
+        elif name == "light":
+            viewer.highlight = not viewer.highlight
+        elif name in ("zoom-", "zoom+"):
+            self.view.closer(-1 if name == "zoom-" else 1)
+        elif name == "whole":
+            self.view = View()
+        elif name == "caution":
+            viewer.next_caution()
+        elif name == "time":
+            viewer.start_measuring()
+        elif name == "trace":
+            viewer.trace_on = not viewer.trace_on
+        elif name in ("trace-", "trace+"):
+            viewer.stronger_trace(-0.1 if name == "trace-" else 0.1)
+
+    def change(self, step):
+        """Write the order of step `step` again, by hand: it is put where an
+        order is typed, as it is now."""
+        if step < 0 or not self.viewer.own(step):
+            return
+        self.changing = step
+        self.typing = " ".join(str(part)
+                               for part in self.viewer.steps.steps[step][3])
+
+    def typed(self):
+        text = self.typing.strip()
+        if text and self.changing is None:
+            self.viewer.add(text)
+        elif text:
+            self.viewer.rewrite(self.changing, text)
+        self.typing = self.changing = None
+
+    def click_list(self, pos):
+        """The cursor to the row clicked; and a second click on it, soon
+        after the first, changes that order."""
+        row = self.list_top + (pos[1] - self.layout.list[1]) // self.line
+        if row > len(self.viewer.steps.steps):
+            return
+        now = self.pygame.time.get_ticks()
+        twice = (self.clicked[0] == row
+                 and now - self.clicked[1] < DOUBLE_CLICK)
+        self.clicked = (row, now)
+        self.viewer.steps.go(row)
+        if twice:
+            self.change(row - 1)
+
+    def scroll(self, by):
+        rows = len(self.viewer.steps.steps) + 1
+        self.list_top = max(0, min(rows - self.layout.rows(),
+                                   self.list_top + by))
+
+    # -- what is drawn ------------------------------------------------------
+
+    def lay(self, key, surface, where, scale):
+        """Lay as much of `surface` as is seen, at the size it is seen:
+        `where` is the part of the picture it covers, (x, y, wide, high) in
+        the picture's pixels from the top left, and `scale` what makes it
+        bigger.  What was laid last is kept by `key`, to lay it again."""
+        view, place = self.view, self.layout.picture
+        seen = (key, view.zoom, view.left, view.top, place)
+        if self.laid.get(key[0], (None,))[0] != seen:
+            self.laid[key[0]] = (seen, self.part(surface, where, scale))
+        part = self.laid[key[0]][1]
+        if part:
+            self.screen.blit(*part)
+
+    def part(self, surface, where, scale):
+        view = self.view
+        x, y, wide, high = self.layout.picture
+        rx, ry, rw, rh = where
+        sw, sh = surface.get_size()
+        u0, u1 = max(rx, view.left), min(rx + rw, view.left + view.wide())
+        v0, v1 = max(ry, view.top), min(ry + rh, view.top + view.high())
+        if u0 >= u1 or v0 >= v1:
+            return None
+        # in the surface's own pixels, whole ones, and back to the screen
+        a0 = int((u0 - rx) * sw / rw)
+        a1 = min(sw, math.ceil((u1 - rx) * sw / rw))
+        b0 = int((v0 - ry) * sh / rh)
+        b1 = min(sh, math.ceil((v1 - ry) * sh / rh))
+        across = wide / SOURCE_WIDTH * view.zoom
+        down = high / SOURCE_ROWS * view.zoom
+        x0 = round(x + (rx + a0 * rw / sw - view.left) * across)
+        x1 = round(x + (rx + a1 * rw / sw - view.left) * across)
+        y0 = round(y + (ry + b0 * rh / sh - view.top) * down)
+        y1 = round(y + (ry + b1 * rh / sh - view.top) * down)
+        piece = surface.subsurface((a0, b0, a1 - a0, b1 - b0))
+        return scale(piece, (max(1, x1 - x0), max(1, y1 - y0))), (x0, y0)
+
+    def traced(self, found):
+        """The image to trace, as it is, or why it will not read."""
+        if found not in self.images:
+            try:
+                self.images[found] = self.pygame.image.load(found).convert()
+            except (self.pygame.error, OSError) as e:
+                self.images[found] = e
+        return self.images[found]
+
+    def draw(self):
+        pygame, viewer, screen = self.pygame, self.viewer, self.screen
+        caption = f"regac draw {os.path.basename(self.path)}" + (
+            " *" if viewer.unsaved() else "")
+        if caption != self.caption:     # a star while something is not saved
+            pygame.display.set_caption(caption)
+            self.caption = caption
+        self.lay_out()
+        layout = self.layout
+        screen.fill(BACKGROUND)
+        screen.fill(viewer.steps.border(), layout.frame)
+        screen.set_clip(pygame.Rect(layout.picture))
+        self.lay(("picture", viewer.version, id(viewer.steps),
+                  viewer.steps.count, viewer.highlight),
+                 picture_surface(pygame, viewer),
+                 (0, 0, SOURCE_WIDTH, SOURCE_ROWS), pygame.transform.scale)
         # the image being traced, over the picture and half seen through
         found = viewer.trace_file() if viewer.trace_on else None
-        if found:
-            image = traced(found)
-            if isinstance(image, Exception):
-                viewer.error = _("{image} will not read: {error}",
-                                 image=os.path.basename(found), error=image)
-            else:
-                image[0].set_alpha(round(viewer.trace_alpha * 255))
-                canvas.blit(image[0], image[1])
+        image = self.traced(found) if found else None
+        if isinstance(image, Exception):
+            viewer.error = _("{image} will not read: {error}",
+                             image=os.path.basename(found), error=image)
+        elif image:
+            wide, high = image.get_size()
+            scale = min(SOURCE_WIDTH / wide, SOURCE_ROWS / high)
+            where = ((SOURCE_WIDTH - wide * scale) / 2,
+                     (SOURCE_ROWS - high * scale) / 2, wide * scale,
+                     high * scale)
+            image.set_alpha(round(viewer.trace_alpha * 255))
+            self.lay(("trace", found, viewer.trace_alpha), image, where,
+                     pygame.transform.smoothscale)
         # the points that can be dragged, and what is being drawn
         if viewer.tool == SELECT:
             for _step, _which, point in viewer.handles():
-                x, y = on_screen(point)
-                pygame.draw.rect(canvas, HANDLE, (x - 3, y - 3, 7, 7), 1)
-        if viewer.dragging and pointer:
-            pygame.draw.circle(canvas, RUBBER,
-                               on_screen(viewer.snapped(pointer)), 5, 1)
-        if viewer.pending and pointer:
-            a, b = on_screen(viewer.pending), on_screen(viewer.snapped(pointer))
+                x, y = self.on_screen(point)
+                pygame.draw.rect(screen, HANDLE, (x - 3, y - 3, 7, 7), 1)
+        if viewer.dragging and self.pointer:
+            pygame.draw.circle(screen, RUBBER,
+                               self.on_screen(viewer.snapped(self.pointer)), 5, 1)
+        if viewer.pending and self.pointer:
+            a = self.on_screen(viewer.pending)
+            b = self.on_screen(viewer.snapped(self.pointer))
             if viewer.tool == "LINE":
-                pygame.draw.line(canvas, RUBBER, a, b)
+                pygame.draw.line(screen, RUBBER, a, b)
             elif viewer.tool == "RECT":
-                pygame.draw.rect(canvas, RUBBER, (min(a[0], b[0]), min(a[1], b[1]),
+                pygame.draw.rect(screen, RUBBER, (min(a[0], b[0]), min(a[1], b[1]),
                                                   abs(b[0] - a[0]) + 1,
                                                   abs(b[1] - a[1]) + 1), 1)
             elif viewer.tool == "ELLIPSE":
                 rx, ry = abs(b[0] - a[0]), abs(b[1] - a[1])
                 if rx and ry:
-                    pygame.draw.ellipse(canvas, RUBBER,
+                    pygame.draw.ellipse(screen, RUBBER,
                                         (a[0] - rx, a[1] - ry, 2 * rx, 2 * ry), 1)
-        y = height + 2 * edge + 4
-        for text in viewer.lines(pointer):
-            screen.blit(font.render(text, True, (230, 230, 230)), (6, y))
-            y += line
-        tool = viewer.tool if viewer.tool == SELECT else viewer.tool.lower()
-        what = SECOND[viewer.tool] if viewer.pending else WHAT_NEXT[viewer.tool]
-        doing = (_("write an order: {typing}_", typing=typing)
-                 if typing is not None else f"{tool}: {_(what)}"
-                 + (_("  (snapping to cells)") if viewer.snap else ""))
-        screen.blit(font.render(doing, True, RUBBER), (6, y))
-        y += line
-        notes = "  |  ".join(text for text in (viewer.trace_said(),
-                                                viewer.imported) if text)
-        screen.blit(font.render(notes, True, HANDLE), (6, y))
-        y += line
+        screen.set_clip(None)
+        self.draw_buttons()
+        self.draw_list()
+        self.draw_said()
+        pygame.display.flip()
+
+    def lit(self, name):
+        viewer = self.viewer
+        return {"save": viewer.unsaved() or viewer.outside,
+                "snap": viewer.snap, "light": viewer.highlight,
+                "trace": viewer.trace_on,
+                "time": bool(viewer.measuring)}.get(name, viewer.tool == name)
+
+    def draw_buttons(self):
+        pygame = self.pygame
+        over = self.layout.button_at(self.mouse)
+        for button, rect in self.layout.buttons:
+            if button[2] is not None:
+                colour = (BUTTON_ON if self.lit(button[0]) else
+                          BUTTON_HOVER if button is over else BUTTON)
+                pygame.draw.rect(self.screen, colour, rect, border_radius=4)
+            text = self.font.render(self.label(button), True, TEXT)
+            x, y, w, h = rect
+            self.screen.blit(text, (x + (w - text.get_width()) // 2,
+                                    y + (h - text.get_height()) // 2))
+
+    def draw_list(self):
+        viewer, screen, layout = self.viewer, self.screen, self.layout
+        x, y, wide, high = layout.list
+        screen.fill(LIST_BACKGROUND, layout.list)
+        rows = [_("start: nothing drawn")] + viewer.listed()
+        cursor = viewer.steps.count
+        seen = layout.rows()
+        if cursor != self.followed:     # the cursor moved: the list goes too
+            self.followed = cursor
+            if not self.list_top <= cursor < self.list_top + seen:
+                self.list_top = max(0, cursor - seen // 2)
+        self.list_top = max(0, min(self.list_top, len(rows) - seen))
+        cautioned = {step for step, _said in viewer.cautions()
+                     if step is not None}
+        screen.set_clip(self.pygame.Rect(layout.list))
+        for row in range(self.list_top, min(len(rows), self.list_top + seen)):
+            top = y + (row - self.list_top) * self.line
+            if row == cursor:
+                screen.fill(CURSOR_ROW, (x, top, wide, self.line))
+            colour = (CAUTION if row - 1 in cautioned else
+                      TEXT if row <= cursor else DIM)
+            screen.blit(self.font.render(rows[row], True, colour),
+                        (x + GAP, top))
+        screen.set_clip(None)
+
+    def draw_said(self):
+        viewer = self.viewer
+        x, y = self.layout.said
+
+        def say(text, colour):
+            nonlocal y
+            if text:
+                self.screen.blit(self.font.render(text, True, colour), (x, y))
+            y += self.line
+
+        where = viewer.where()
+        if self.pointer:
+            where += f"    x {self.pointer[0]}  y {self.pointer[1]}"
+        if self.view.zoom > 1:
+            where += "    " + _("zoom x{zoom}", zoom=self.view.zoom)
+        say(where, TEXT)
+        over = self.layout.button_at(self.mouse)
+        if self.typing is not None:
+            doing = (_("write an order: {typing}_", typing=self.typing)
+                     if self.changing is None else
+                     _("change the order: {typing}_", typing=self.typing))
+        elif over and over[2]:
+            doing = _(over[2])
+        else:
+            tool = _("move") if viewer.tool == SELECT else viewer.tool
+            what = SECOND[viewer.tool] if viewer.pending else WHAT_NEXT[viewer.tool]
+            doing = f"{tool}: {_(what)}" + (_("  (snapping to cells)")
+                                            if viewer.snap else "")
+        say(doing, RUBBER)
+        say("  |  ".join(text for text in (viewer.trace_said(), viewer.imported)
+                         if text), HANDLE)
         # the cautions: how many, and the one about the order at the cursor
         said = viewer.cautions()
         here = [what for step, what in said
                 if step is not None and step == viewer.steps.count - 1]
-        many = sum(1 for step, _ in said if step is not None)
+        many = sum(1 for step, _what in said if step is not None)
         whole = [what for step, what in said if step is None]
-        summary = (_("cautions: {many}", many=many)
-                   + (_("  (n goes to the next)") if many else "")
-                   + ("  |  " + whole[0] if whole else ""))
-        screen.blit(font.render(summary, True, (230, 230, 230)), (6, y))
-        y += line
-        if here:
-            screen.blit(font.render(here[0], True, CAUTION), (6, y))
-        y += line
+        say(_("cautions: {many}", many=many)
+            + (_("  (n goes to the next)") if many else "")
+            + ("  |  " + whole[0] if whole else ""), TEXT)
+        say(here[0] if here else "", CAUTION)
         text, bad = viewer.time_said()
-        screen.blit(font.render(text, True, (TIME_OK, CAUTION, (255, 90, 90))[bad]),
-                    (6, y))
-        y += line
-        if viewer.error:
-            screen.blit(font.render(viewer.error, True, (255, 90, 90)), (6, y))
-        y += line
-        for text in KEYS_HELP:
-            screen.blit(font.render(_(text), True, (140, 140, 140)), (6, y))
-            y += line
-        pygame.display.flip()
+        say(text, (TIME_OK, CAUTION, ERROR)[bad])
+        say(viewer.error or "", ERROR)
+
+
+def run(path, picture=None, machine=None, scale=3, trace=None, svg=None):
+    """The window, until it is closed: see Window."""
+    Window(path, picture, machine, scale, trace, svg).run()
 
 
 def picture_surface(pygame, viewer):

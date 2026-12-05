@@ -408,15 +408,33 @@ beside it:
 
     python -m regac draw faro.gac 1 -m cpc
 
+The window has three parts. **Along the top, the buttons**: save and load,
+the drawing tools, undo and take out, walking the picture, changing the
+picture and the machine, the zoom, the cautions and the timing. With the pointer on one, the
+yellow line below says what it does and which key does the same, so the keys
+are learnt by using them. **On the right, the list of the orders** of the
+picture, the one at the cursor marked; those of a picture `CALL` calls go
+under it, set in. **Below**, where the cursor is, what a click does, the
+cautions and the time. The window can be made bigger or smaller, and the
+picture grows with it in whole pixels.
+
 It comes out as that machine shows it -- `spectrum`, `cpc`, `msx`, `pcw`,
-`next` or `cga`, which is the PC's -- and `m` goes to the next. The arrows
-walk it an order at a time (with shift ten at a time, with control a hundred),
-and what the last order laid comes out in magenta: a fill that gets out through
-a gap says where. What `CALL` calls is walked inside, where it stands. Below
-it says the order before and the order after, and **where the pointer is in
-the coordinates of the orders**, `x` from the left and `y` from the bottom,
-which is what has to be written. Page Up and Page Down change the picture. If
-the source saved has a mistake, it says so and keeps the last good picture.
+`next` or `cga`, which is the PC's --: the `<` and `>` buttons beside the
+name, or `m`, change the machine. The arrows, or the `<` and `>` buttons of
+the group of `|<` and `>|`, walk it an order at a time (with shift ten at a
+time, with control a hundred), and what the last order laid comes out in
+magenta: a fill that gets out through a gap says where. A click in the list
+takes the cursor to that order. What `CALL` calls is walked inside, where it
+stands. Below it says **where the pointer is in the coordinates of the
+orders**, `x` from the left and `y` from the bottom, which is what has to be
+written. Page Up and Page Down, or the buttons beside the number, change the
+picture. If the source saved has a mistake, it says so and keeps the last good
+picture.
+
+**To look closer**, the mouse wheel on the picture brings it closer and takes
+it away, and what is under the pointer stays where it is. The middle button,
+or the space bar held while dragging, moves what is seen. `1:1`, or `0`, goes
+back to the whole picture.
 
 Round it goes **the border**, in the colour it would have on that machine with
 the picture drawn as far as the cursor: the one `BORDER` names on the
@@ -428,27 +446,38 @@ nothing with `BORDER`: on the PC the border is the picture's background, and
 the PCW has none, so round it is dark. An ink that flashes is seen still, in
 the first one the machine shows.
 
-And **one draws in it**, with the mouse, and what is drawn is written into the
-source at once, as one more line of the picture:
+And **one draws in it**, with the mouse, and what is drawn is one more line of
+the picture in the source:
 
-| key | what a click does |
-|---|---|
-| `l`, `r`, `e` | a line, a rectangle or an ellipse: two clicks |
-| `p`, `f`, `b`, `s` | a point, `FILL`, `BGFILL` or `SHADE`: one click |
-| `v` | move: a point of an order, marked with a small square, is dragged |
+| button | key | what the mouse does |
+|---|---|---|
+| `LINE`, `RECT`, `ELLIPSE` | `l`, `r`, `e` | a line, a rectangle or an ellipse: dragged from one point to the other, or both clicked |
+| `PLOT`, `FILL`, `BGFILL`, `SHADE` | `p`, `f`, `b`, `s` | a point or a fill: one click |
+| move | `v` | a point of an order, marked with a small square, is dragged |
 
-A new order goes **after the order the cursor is on**, and not at the end:
-with the arrows one goes back and puts a line in before a fill, which is what
-decides how far it reaches. Enter lets an order be typed (`INK 3`, `CALL 10`),
-Delete takes out the order at the cursor, Ctrl+Z undoes, `g` snaps the clicks
-to the corners of the cells of eight, and the right button or Esc let go of
-what was being drawn.
+The ellipse is dragged from its centre to how far it reaches. A new order goes
+**after the order the cursor is on**, and not at the end: one goes back and
+puts a line in before a fill, which is what decides how far it reaches. Write,
+or Enter, lets an order be typed (`INK 3`, `CALL 10`). Change, or F2, or a
+double click in the list, lets the order at the cursor be typed again. Take
+out, or Delete, takes it out. Undo, or Ctrl+Z, undoes. Cells, or `g`, snaps
+the clicks to the corners of the cells of eight. And the right button or Esc
+let go of what was being drawn.
+
+**What is drawn does not reach the file until it is saved**: save, or Ctrl+S,
+writes it into the source; until then the file is as it was, the title of the
+window has a star and below it says "not saved". Load, or Ctrl+R, reads the
+source again and lets go of what was not saved, which is how a mistake is put
+right. Loading or closing the window with something not saved warns of it,
+and has to be asked twice.
 
 It is written as a person would write it: one line in, out or changed, with
 the indent of the lines beside it, and the comment at the end of a line kept.
 A point dragged writes the numbers of its line again, and **a `.def` name that
 was there becomes a number**. The source may be open in the text editor at the
-same time. It does not write into a picture that is in another file -- taken in
+same time: saved there, the window reads it, unless it has something not
+saved, which is not trodden on; then it says so, and load takes the editor's
+and save writes over it, after warning of it. It does not write into a picture that is in another file -- taken in
 by `.include`: that one is opened -- nor into one that keeps lines for some
 machines with `.if`, which is edited by hand; and what is drawn belongs to the
 picture being looked at, even when the cursor is inside another that it calls.
@@ -461,15 +490,16 @@ To **trace**, an image over the picture, half seen through:
 A file goes over every picture; a folder, the one named as the number of the
 picture (`12.png`, `12.jpg`), which changes by itself going from one picture to
 another. The image is made as big as it fits **without being put out of
-shape**, and centred. `t` hides it and shows it, and `+` and `-` let more or
-less of it be seen.
+shape**, and centred. Three more buttons come with it: trace, or `t`, hides
+it and shows it, and more and less, or `+` and `-`, let more or less of it be
+seen. With the zoom it comes closer along with the picture.
 
 To **bring in a drawing made in another program**, an SVG -- Inkscape's, for
 instance:
 
     python -m regac draw faro.gac 1 --import house.svg
 
-Its outlines go into the source **at the end of the picture**, all at once,
+Its outlines go in **at the end of the picture**, all at once and not saved,
 and a single Ctrl+Z takes them out. It is laid over the picture as a
 `--trace` image is, as big as it fits without being put out of shape and
 centred, so an SVG 256 by 128 falls pixel for pixel, and one traced over the
@@ -494,8 +524,9 @@ While drawing, the window **warns**:
   set;
 - and of **how many bytes** the picture takes, and all of them together.
 
-`n` takes the cursor to the next order there is something to say about. And
-`c` **measures how long the picture takes to draw** on the machine being
+In the list, an order there is something to say about comes out in orange.
+Next caution, or `n`, takes the cursor to the next one. And time it, or `c`,
+**measures how long the picture takes to draw** on the machine being
 looked at -- the Spectrum, the CPC or the MSX -- with the interpreter itself in
 the emulator, in seconds of the real machine, against the budget of four or
 five: it takes as long as the emulator takes to come up, some fifteen seconds,

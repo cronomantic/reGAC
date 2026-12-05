@@ -4400,7 +4400,9 @@ referencia.
   salida, aparte a la derecha. Pasado por las ocho aventuras y el faro: todas
   sus salas colocadas --de 5 a 66-- y el SVG bien formado. Y visto, el del
   faro y el de MegaCorp, pasados a PNG con SDL, que dibuja cajas y líneas
-  pero no texto ni puntas de flecha: eso no lo ha visto aquí nadie.
+  pero no texto ni puntas de flecha. ~~Eso no lo ha visto aquí nadie.~~
+  **Visto por el usuario**, los nueve SVG tal cual, con su texto y sus
+  flechas: se ven bien.
 - **`regac lint`** (`regac/lint.py`): lo que está y nada usa. Un objeto que un
   `SWAP` o un `TO` a la mano pueden traer no se da por imposible de coger: era
   el candil encendido del faro. Donde un número se calcula al jugar no se
@@ -4470,8 +4472,10 @@ vez y un nombre de `.def` que hubiera en ellos pasado a número.
 Pruebas en `tests/test_gfxedit.py`: la escritura, los ficheros en los que no
 escribe, cada herramienta en el visor sin ventana, arrastrar, quitar, deshacer
 y la ventana entera con el ratón. Visto en una captura, con un rectángulo a
-medio dibujar. **Sin ver en una pantalla de verdad**: todo se ha probado con
-el controlador de vídeo `dummy` de SDL.
+medio dibujar. ~~**Sin ver en una pantalla de verdad**: todo se ha probado con
+el controlador de vídeo `dummy` de SDL.~~ **Probado por el usuario en una
+pantalla de verdad**: funciona, pero muy pedestre e incómodo. Rehecha la
+ventana: ver «La ventana del editor, rehecha», abajo.
 
 Lo que quedaba propuesto de la herramienta: ~~el calco sobre una imagen de
 fondo~~ (hecho: ver abajo), ~~los avisos mientras se dibuja --fugas de un
@@ -4575,7 +4579,92 @@ apretado contra el mismo suelto, los `use`, lo que se queda fuera, y en el
 fuente: dónde entra, que un Ctrl+Z lo quita todo, y la ventana abierta con
 él. Visto en una captura: una casa dibujada como en Inkscape --milímetros,
 una capa trasladada, un rectángulo relleno sin trazo-- entra entera.
-**Sin probar con un dibujo de verdad** hecho por alguien en Inkscape.
+~~**Sin probar con un dibujo de verdad** hecho por alguien en Inkscape.~~
+**Probado por el usuario** con un dibujo de Inkscape 1.2.1 --un rectángulo y
+trazos a mano alzada, rellenos y sin trazo, en una página A4 en milímetros--,
+guardado dos veces: como SVG de Inkscape y como SVG plano. Los dos dan las
+mismas 53 órdenes, línea por línea; lo que Inkscape guarda de suyo, en sus
+espacios de nombres, se salta. La A4 de pie cae en una franja de unos noventa
+puntos de ancho en el centro de la lámina, que es lo que debe: se encaja sin
+deformar. Para que caiga punto a punto, la página de Inkscape se pone de 256
+por 128.
+
+### La ventana del editor, rehecha
+
+El usuario la probó en una pantalla de verdad y le estorbaban las cuatro
+cosas que se le preguntaron: todo iba por teclas que había que saberse, una
+figura eran dos clics sueltos, de las órdenes sólo se veían la de antes y la
+de después, y la ventana tenía un tamaño fijo. **Decidido por el usuario**:
+sigue siendo pygame, porque así las pruebas abren la ventana entera sin
+pantalla, también en la CI; y arrastrar y los dos clics conviven.
+
+- **Una barra de botones arriba**, por grupos: las herramientas, con el
+  nombre de la orden que escriben; deshacer, quitar, escribir, cambiar y
+  celdas; recorrer la lámina; la lámina y la máquina, con su `<` y su `>` a
+  los lados; resaltar, el zoom, el siguiente aviso y medir; y el calco cuando
+  lo hay. Con el ratón encima, la línea amarilla de abajo dice qué hace y qué
+  tecla hace lo mismo: las teclas siguen todas y la chuleta gris de cuatro
+  líneas se ha ido. Un grupo no se parte entre dos filas.
+- **Arrastrar dibuja** una recta, un rectángulo o una elipse, esta desde el
+  centro. Si se suelta donde se pulsó, espera el segundo clic, como antes.
+- **La lista de las órdenes a la derecha**, con la del cursor marcada, lo
+  aún no dibujado en gris, lo que tiene un aviso en naranja y las órdenes de
+  una lámina llamada debajo del `CALL`, metidas hacia dentro. Un clic lleva el
+  cursor allí, la rueda la recorre y sigue al cursor cuando éste se va de lo
+  que se ve. **Un doble clic**, o F2, o el botón cambiar, pone la orden donde
+  se escribe una, para reescribirla: `Viewer.rewrite`, sólo en las propias.
+- **La ventana se agranda** y la lámina crece con ella, en píxeles enteros
+  mientras quepa en uno; si no cabe ni en uno, más pequeña.
+- **El zoom**: la rueda sobre la lámina acerca de 1 a 8 veces y deja quieto
+  lo que hay bajo el puntero; el botón central o la barra espaciadora
+  arrastran lo que se ve, y `1:1` o el `0` vuelven a la lámina entera. Se
+  recorta lo que se ve antes de escalarlo, la lámina y el calco, así que de
+  cerca no cuesta más.
+
+Sin pygame, y probado así: `View` --de dónde a dónde, ida y vuelta, y que
+nunca se ve fuera de la lámina-- y `Layout` --los botones dentro de la
+ventana, la escala entera, la lista al lado--, en `tests/test_viewer.py`.
+Con la ventana sin pantalla, en `tests/test_gfxedit.py`: un botón y un
+arrastre dibujan una elipse, un clic en la lista mueve el cursor y un doble
+clic reescribe la orden, y el zoom con los botones deja cada punto donde se
+señala. Visto en dos capturas: entera y con el zoom a x3 sobre el faro.
+**Probado por el usuario en una pantalla de verdad**: «funciona mucho
+mejor».
+
+### Guardar y cargar, en lugar de escribir en el acto
+
+Al probarla, el usuario no pudo volver atrás en la copia del faro, y pidió
+lo importante: **un botón de guardar aparte, y uno de cargar**. Escribir en el
+fuente en el acto deja escrito cualquier error. **Decidido por el usuario**,
+las cuatro cosas:
+
+- **Guardar escribe el `.gac`, y nada más**: el juego se construye después,
+  con `regac make`, como siempre. Ctrl+S.
+- **Cargar** vuelve a leer el fuente y tira lo no guardado, deshacer
+  incluido. Ctrl+R.
+- **Cerrar, o cargar, con algo sin guardar** lo avisa y hay que pedirlo otra
+  vez.
+- **Si el fuente cambia por fuera** --en el editor de texto-- con algo sin
+  guardar, la ventana no lo lee: lo dice, y cargar se queda con el de fuera y
+  guardar escribe encima, avisando antes. Sin nada sin guardar, lo lee como
+  antes. Lo que cambia en un fichero traído con `.include` se lee siempre,
+  porque en él no se dibuja.
+- **Sin «guardar como»**.
+
+Lo dibujado vive en `Viewer.text`, el fuente como quedaría escrito, y
+`gfxedit.Picture` escribe sobre ese texto y ya no en el fichero; deshacer es
+volver al texto de antes. El título de la ventana lleva un asterisco mientras
+haya algo sin guardar, y abajo pone «sin guardar». `--import` también entra
+sin guardar. La medida del tiempo dice «antes del último cambio» contando los
+cambios del texto, no las fechas del fichero.
+
+Pruebas en `tests/test_gfxedit.py`: nada llega al fichero hasta guardar,
+cargar tira lo no guardado al segundo intento, cerrar se pide dos veces, el
+cambio de fuera no pisa lo dibujado y guardar encima se pide dos veces, y sin
+nada dibujado el cambio de fuera se lee. Las pruebas de la ventana guardan con
+Ctrl+S antes de cerrar, y la de `--import` mira que el fichero sigue igual
+hasta entonces. **Probado por el usuario en una pantalla de verdad**: funciona
+bien.
 
 ## Las elipses del faro, y lo que `gac.md` decía de ellas
 

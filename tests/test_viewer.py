@@ -38,9 +38,9 @@ sys.path.insert(0, ROOT)
 
 from regac.devices import device_for  # noqa: E402
 from regac.gfx import Renderer  # noqa: E402
-from regac.viewer import (AMSTRAD_MACHINES, SPECTRUM_MACHINES, Steps,  # noqa: E402
-                          Viewer, gac_point, machines_for, read_adventure,
-                          steps_of)
+from regac.viewer import (AMSTRAD_MACHINES, SPECTRUM_MACHINES, Layout,  # noqa: E402
+                          Steps, View, Viewer, button_groups, machines_for,
+                          read_adventure, size_for, steps_of)
 
 FARO = os.path.join(ROOT, "ejemplo", "faro.gac")
 # Every order there is, the three fills among them, which the lighthouse of
@@ -109,10 +109,53 @@ def test_the_last_order_says_what_it_laid():
 
 
 def test_the_pointer_is_in_the_coordinates_the_orders_are_written_in():
-    assert gac_point(0, 0, 768, 384) == (0, 175)
-    assert gac_point(767, 383, 768, 384) == (255, 48)
-    assert gac_point(384, 192, 768, 384) == (128, 111)
-    assert gac_point(768, 10, 768, 384) is None
+    view, place = View(), (0, 0, 768, 384)
+    assert view.to_picture((0, 0), place) == (0, 175)
+    assert view.to_picture((767, 383), place) == (255, 48)
+    assert view.to_picture((384, 192), place) == (128, 111)
+    assert view.to_picture((768, 10), place) is None
+    # and with the picture further in, as it is under the buttons
+    assert view.to_picture((110, 60), (100, 50, 768, 384)) == (3, 172)
+
+
+def test_closer_the_point_under_the_pointer_stays_there():
+    view, place, pos = View(), (0, 0, 768, 384), (600, 100)
+    before = view.to_picture(pos, place)
+    view.closer(1, view.under(pos, place))
+    assert view.zoom == 2 and view.to_picture(pos, place) == before
+    view.closer(2, view.under(pos, place))
+    assert view.zoom == 4 and view.to_picture(pos, place) == before
+    # where a point is drawn is where it is pointed at
+    assert view.to_picture(view.to_screen(before, place), place) == before
+
+
+def test_nothing_but_the_picture_is_seen():
+    view = View()
+    view.zoom_to(4, (256, 128))         # its corner: it stays in the corner
+    assert (view.left, view.top) == (192, 96)
+    view.drag(1000, 1000)
+    assert (view.left, view.top) == (0, 0)
+    view.closer(-10)
+    assert view.zoom == 1 and (view.left, view.top) == (0, 0)
+
+
+def test_the_picture_grows_with_the_window_in_whole_pixels():
+    groups, line = button_groups(None), 20
+
+    def laid(size):
+        return Layout(size, groups, lambda b: b[1], lambda t: 8 * len(t), line)
+
+    wide, high = size_for(3, groups, lambda b: b[1], lambda t: 8 * len(t), line)
+    at_three = laid((wide, high))
+    assert at_three.scale == 3 and at_three.picture[2:] == (768, 384)
+    for button, (x, y, w, h) in at_three.buttons:
+        assert x + w <= wide, f"{button[0]} is off the window"
+    assert laid((wide + 500, high + 300)).scale == 4
+    assert laid((wide - 20, high)).scale == 2
+    assert 0 < laid((400, 300)).scale < 1, "a small window has none"
+    # the list beside it, and nothing over anything
+    x, y, w, h = at_three.picture
+    assert x + w <= at_three.list[0] and y + h <= at_three.said[1]
 
 
 def test_an_amstrad_adventure_is_drawn_only_where_its_rules_are():
@@ -256,9 +299,11 @@ def test_the_window_paints_the_border_round_the_picture(monkeypatch, tmp_path):
     key = lambda name: pygame.event.Event(pygame.KEYDOWN, key=name, mod=0)  # noqa: E731
     handed = iter([[], [key(pygame.K_HOME)], [key(pygame.K_q)]])
     monkeypatch.setattr(pygame.event, "get", lambda: next(handed))
-    viewer.run(str(source), 1, "spectrum", scale=2)
+    window = viewer.Window(str(source), 1, "spectrum", scale=2)
+    window.run()
     whole, start = screens[0], screens[-1]
-    corner, inside = (3, 3), (viewer.EDGE * 2 + 3, viewer.EDGE * 2 + 3)
+    frame, picture = window.layout.frame, window.layout.picture
+    corner, inside = (frame[0] + 3, frame[1] + 3), (picture[0] + 3, picture[1] + 3)
     assert tuple(whole.get_at(corner))[:3] == rgb(SPECTRUM_PALETTE[2])
     assert tuple(start.get_at(corner))[:3] == rgb(SPECTRUM_PALETTE[0])
     assert tuple(whole.get_at(inside))[:3] == rgb(SPECTRUM_PALETTE[7])

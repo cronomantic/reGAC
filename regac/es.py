@@ -763,8 +763,6 @@ SAID = {
     "there is no picture {n} any more": "ya no hay lámina {n}",
     "that order is the picture's it calls: take it out of that one":
         "esa orden es de la lámina a la que llama: se quita en esa",
-    "the source was changed since: nothing taken back":
-        "la fuente ha cambiado desde entonces: no se deshace nada",
     "it could not be measured: {error}": "no se pudo medir: {error}",
     "time: measuring #{picture} on {machine}...":
         "tiempo: midiendo #{picture} en {machine}...",
@@ -785,8 +783,10 @@ SAID = {
     "trace: {image} at {percent}%  (t hides it, +/- more or less of it)":
         "calco: {image} al {percent}%  (t lo oculta, +/- más o menos)",
     "there is nothing in {file} to draw": "en {file} no hay nada que dibujar",
-    "imported: {count} orders from {file}  (ctrl-z takes them out)":
-        "importado: {count} órdenes de {file}  (ctrl-z las quita)",
+    "imported: {count} orders from {file}, not saved  (ctrl-z takes them "
+    "out, ctrl-s saves them)":
+        "importado: {count} órdenes de {file}, sin guardar  (ctrl-z las "
+        "quita, ctrl-s las guarda)",
     # -- regac draw --import, regac/svgin.py --------------------------------
     "left out, as it is not lines: {what}":
         "se queda fuera, porque no son líneas: {what}",
@@ -803,31 +803,103 @@ SAID = {
     "{file} is not an SVG": "{file} no es un SVG",
     "#{picture} on {machine}    order {count} of {orders}":
         "#{picture} en {machine}    orden {count} de {orders}",
-    "last: {order}": "última: {order}",
-    "last: nothing drawn yet": "última: aún no se ha dibujado nada",
-    "next: {order}": "siguiente: {order}",
-    "next: the picture is finished": "siguiente: la lámina está acabada",
-    "left/right an order (shift ten, ctrl a hundred)  home/end  page up/down "
-    "a picture  m machine  h light  q quit":
-        "izq./der. una orden (mayús. diez, ctrl cien)  inicio/fin  re/av pág "
-        "una lámina  m máquina  h resalta  q salir",
-    "draw: l line  r rect  e ellipse  p plot  f fill  b bgfill  s shade  "
-    "v move points":
-        "dibujar: l línea  r rectángulo  e elipse  p punto  f fill  "
-        "b bgfill  s shade  v mover puntos",
-    "g snap to cells  del take out  enter write an order  ctrl-z undo  "
-    "right button or esc: let go":
-        "g ajustar a celdas  supr quitar  intro escribir una orden  ctrl-z "
-        "deshacer  botón derecho o esc: soltar",
-    "n the next caution  c time it on the machine  t trace  +/- more or "
-    "less of it":
-        "n el siguiente aviso  c medir en la máquina  t calco  +/- más o "
-        "menos",
+    "start: nothing drawn": "principio: nada dibujado",
+    "the source was changed outside since it was read: save again to write "
+    "over it, or load it to take that":
+        "el fuente ha cambiado por fuera desde que se leyó: guarda otra vez "
+        "para escribir encima, o cárgalo para quedarte con ese",
+    "what is drawn is not saved: load again to let go of it":
+        "lo dibujado no está guardado: carga otra vez para tirarlo",
+    "what is drawn is not saved: close again to let go of it, or save it":
+        "lo dibujado no está guardado: cierra otra vez para tirarlo, o "
+        "guárdalo",
+    "the source was changed outside": "el fuente ha cambiado por fuera",
+    "not saved": "sin guardar",
+    "save": "guardar",
+    "write what is drawn into the source  (ctrl-s)":
+        "escribe lo dibujado en el fuente  (ctrl-s)",
+    "load": "cargar",
+    "read the source again, letting go of what is not saved  (ctrl-r)":
+        "vuelve a leer el fuente, y tira lo que no esté guardado  (ctrl-r)",
+    "zoom x{zoom}": "zoom x{zoom}",
+    "change the order: {typing}_": "cambia la orden: {typing}_",
+    "that order is the picture's it calls: change it in that one":
+        "esa orden es de la lámina a la que llama: se cambia en esa",
+    "move": "mover",
+    "move: drag a point of an order  (v)":
+        "mover: arrastra un punto de una orden  (v)",
+    "a line: drag from one end to the other, or click both  (l)":
+        "una recta: arrastra de un extremo al otro, o pulsa los dos  (l)",
+    "a rectangle: drag from corner to corner, or click both  (r)":
+        "un rectángulo: arrastra de esquina a esquina, o pulsa las dos  (r)",
+    "an ellipse: drag from the centre to how far it reaches, or click both  "
+    "(e)":
+        "una elipse: arrastra del centro hasta donde llega, o pulsa los dos  "
+        "(e)",
+    "a point: click it  (p)": "un punto: púlsalo  (p)",
+    "a fill: click where it starts  (f)":
+        "un relleno: pulsa donde empieza  (f)",
+    "a fill that puts its pixels out: click where it starts  (b)":
+        "un relleno que además apaga sus píxeles: pulsa donde empieza  (b)",
+    "a fill in half tones: click where it starts  (s)":
+        "un relleno de medio tono: pulsa donde empieza  (s)",
+    "undo": "deshacer",
+    "undo the last change  (ctrl-z)": "deshace el último cambio  (ctrl-z)",
+    "take out": "quitar",
+    "take out the order at the cursor  (del)":
+        "quita la orden del cursor  (supr)",
+    "write": "escribir",
+    "write an order by hand, after the cursor  (enter)":
+        "escribe una orden a mano, detrás del cursor  (intro)",
+    "change": "cambiar",
+    "change the order at the cursor by hand  (f2, or a double click in the "
+    "list)":
+        "cambia a mano la orden del cursor  (f2, o doble clic en la lista)",
+    "cells": "celdas",
+    "clicks to the corners of the cells of eight  (g)":
+        "los clics a las esquinas de las celdas de ocho  (g)",
+    "to the start of the picture  (home)": "al principio de la lámina  (inicio)",
+    "an order back  (left; shift ten, ctrl a hundred)":
+        "una orden atrás  (izquierda; mayús. diez, ctrl cien)",
+    "an order on  (right; shift ten, ctrl a hundred)":
+        "una orden adelante  (derecha; mayús. diez, ctrl cien)",
+    "to the end of the picture  (end)": "al final de la lámina  (fin)",
+    "the picture before  (page up)": "la lámina anterior  (re pág)",
+    "the picture after  (page down)": "la lámina siguiente  (av pág)",
+    "the machine before  (shift-m)": "la máquina anterior  (mayús.-m)",
+    "the machine after  (m)": "la máquina siguiente  (m)",
+    "light": "resaltar",
+    "light up what the last order drew  (h)":
+        "resalta lo que dibujó la última orden  (h)",
+    "zoom -": "zoom -",
+    "further away  (the wheel, on the picture)":
+        "más lejos  (la rueda, sobre la lámina)",
+    "zoom +": "zoom +",
+    "closer  (the wheel, on the picture; the middle button or the space bar "
+    "drags it)":
+        "más cerca  (la rueda, sobre la lámina; el botón central o la barra "
+        "espaciadora la arrastran)",
+    "the whole picture again  (0)": "otra vez la lámina entera  (0)",
+    "next caution": "siguiente aviso",
+    "to the next order there is something to say about  (n)":
+        "a la siguiente orden de la que hay algo que decir  (n)",
+    "time it": "medir",
+    "time the picture on the machine, in the emulator  (c)":
+        "mide la lámina en la máquina, en el emulador  (c)",
+    "trace": "calco",
+    "show or hide the image to trace  (t)":
+        "enseña u oculta la imagen que se calca  (t)",
+    "less": "menos",
+    "less of the image  (-)": "menos de la imagen  (-)",
+    "more": "más",
+    "more of the image  (+)": "más de la imagen  (+)",
     "drag a point to move it": "arrastra un punto para moverlo",
-    "click the two ends": "pulsa los dos extremos",
-    "click two corners": "pulsa dos esquinas",
-    "click the centre, then how far it reaches":
-        "pulsa el centro, y luego hasta dónde llega",
+    "drag from one end to the other, or click both":
+        "arrastra de un extremo al otro, o pulsa los dos",
+    "drag from corner to corner, or click both":
+        "arrastra de esquina a esquina, o pulsa las dos",
+    "drag from the centre to how far it reaches, or click both":
+        "arrastra del centro hasta donde llega, o pulsa los dos",
     "click the point": "pulsa el punto",
     "click where it starts": "pulsa donde empieza",
     "click the other end": "pulsa el otro extremo",

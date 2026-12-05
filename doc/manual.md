@@ -405,16 +405,33 @@ mira al lado:
 
     python -m regac draw faro.gac 1 -m cpc
 
+La ventana tiene tres partes. **Arriba, los botones**: guardar y cargar, las
+herramientas de dibujo, deshacer y quitar, recorrer la lámina, cambiar de
+lámina y de máquina, el zoom, los avisos y la medida del tiempo. Con el ratón encima, la
+línea amarilla de abajo dice qué hace cada uno y qué tecla hace lo mismo, así
+que las teclas se aprenden usándolos. **A la derecha, la lista de las
+órdenes** de la lámina, con la del cursor marcada; las de una lámina a la que
+llama `CALL` van debajo de él, metidas hacia dentro. **Abajo**, dónde está el
+cursor, lo que hace un clic, los avisos y el tiempo. La ventana se agranda o
+se achica, y la lámina crece con ella en píxeles enteros.
+
 Sale como la enseña esa máquina —`spectrum`, `cpc`, `msx`, `pcw`, `next` o
-`cga`, que es la del PC—, y la `m` pasa a la siguiente. Las flechas la
-recorren orden a orden (con mayúsculas de diez en diez, con control de cien
-en cien), y lo que acaba de poner la última orden sale en magenta: un relleno
-que se escapa por un hueco dice por dónde. Lo que llama `CALL` se recorre
-dentro, en su sitio. Abajo pone la orden de antes y la de después, y **dónde
-está el ratón en las coordenadas de las órdenes**, `x` desde la izquierda e
-`y` desde abajo, que es lo que hay que escribir. Re Pág y Av Pág cambian de
+`cga`, que es la del PC—: los botones `<` y `>` de al lado del nombre, o la
+`m`, cambian de máquina. Las flechas, o los botones `<` y `>` del grupo de
+`|<` y `>|`, la recorren orden a orden (con mayúsculas de diez en diez, con
+control de cien en cien), y lo que acaba de poner la última orden sale en
+magenta: un relleno que se escapa por un hueco dice por dónde. Un clic en la
+lista lleva el cursor a esa orden. Lo que llama `CALL` se recorre dentro, en
+su sitio. Abajo pone **dónde está el ratón en las coordenadas de las
+órdenes**, `x` desde la izquierda e `y` desde abajo, que es lo que hay que
+escribir. Re Pág y Av Pág, o los botones de al lado del número, cambian de
 lámina. Si el fuente guardado tiene un error, lo dice y deja la última lámina
 buena.
+
+**Para ver de cerca**, la rueda del ratón sobre la lámina acerca y aleja, y lo
+que hay bajo el puntero se queda donde está. El botón central, o la barra
+espaciadora pulsada mientras se arrastra, mueve lo que se ve. `1:1`, o el
+`0`, vuelve a la lámina entera.
 
 Alrededor va **el borde**, del color que tendría en esa máquina con la lámina
 dibujada hasta donde está el cursor: el de `BORDER` en el Spectrum, el Next y
@@ -426,27 +443,38 @@ PC el borde es el fondo de la lámina, y el PCW no tiene, así que alrededor
 queda oscuro. Una tinta que parpadea se ve quieta, en la primera que enseña
 la máquina.
 
-Y **se dibuja en ella**, con el ratón, y lo dibujado se escribe en el fuente
-en el acto, como una línea más de la lámina:
+Y **se dibuja en ella**, con el ratón, y lo dibujado es una línea más de la
+lámina en el fuente:
 
-| tecla | qué hace un clic |
-|---|---|
-| `l`, `r`, `e` | una recta, un rectángulo o una elipse: dos clics |
-| `p`, `f`, `b`, `s` | un punto, `FILL`, `BGFILL` o `SHADE`: un clic |
-| `v` | mover: se arrastra un punto de una orden, marcado con un cuadrito |
+| botón | tecla | qué hace el ratón |
+|---|---|---|
+| `LINE`, `RECT`, `ELLIPSE` | `l`, `r`, `e` | una recta, un rectángulo o una elipse: se arrastra de un punto al otro, o se pulsan los dos |
+| `PLOT`, `FILL`, `BGFILL`, `SHADE` | `p`, `f`, `b`, `s` | un punto o un relleno: un clic |
+| mover | `v` | se arrastra un punto de una orden, marcado con un cuadrito |
 
-Una orden nueva va **detrás de la orden en la que está el cursor**, y no al
-final: con las flechas se vuelve atrás y se mete una recta antes de un relleno,
-que es lo que decide hasta dónde llega. Enter deja escribir una orden a mano
-(`INK 3`, `CALL 10`), Supr quita la orden del cursor, Ctrl+Z deshace, `g`
-ajusta los clics a las esquinas de las celdas de ocho, y el botón derecho o Esc
-sueltan lo que se estaba dibujando.
+La elipse se arrastra desde el centro hasta donde llega. Una orden nueva va
+**detrás de la orden en la que está el cursor**, y no al final: se vuelve
+atrás y se mete una recta antes de un relleno, que es lo que decide hasta
+dónde llega. Escribir, o Intro, deja escribir una orden a mano (`INK 3`,
+`CALL 10`). Cambiar, o F2, o un doble clic en la lista, deja reescribir a mano
+la orden del cursor. Quitar, o Supr, la quita. Deshacer, o Ctrl+Z, deshace.
+Celdas, o `g`, ajusta los clics a las esquinas de las celdas de ocho. Y el
+botón derecho o Esc sueltan lo que se estaba dibujando.
+
+**Lo dibujado no llega al fichero hasta que se guarda**: guardar, o Ctrl+S, lo
+escribe en el fuente; hasta entonces el fichero está como estaba, el título de
+la ventana lleva un asterisco y abajo pone «sin guardar». Cargar, o Ctrl+R,
+vuelve a leer el fuente y tira lo que no se haya guardado, que es como se
+arregla un error. Cargar o cerrar la ventana con algo sin guardar lo avisan,
+y hay que pedirlo dos veces.
 
 Se escribe como lo escribiría una persona: una línea que entra, sale o cambia,
 con la sangría de las de al lado, y el comentario del final de una línea se
 queda. Un punto arrastrado reescribe los números de su línea, y **un nombre de
 `.def` que hubiera ahí pasa a ser número**. El fuente puede estar abierto a la
-vez en el editor de texto. No escribe en una lámina que está en otro fichero
+vez en el editor de texto: al guardarlo allí, la ventana lo lee, salvo que
+tenga algo sin guardar, que no se pisa; entonces lo dice, y cargar se queda
+con el del editor y guardar escribe encima, después de avisarlo. No escribe en una lámina que está en otro fichero
 —traído con `.include`: se abre ése— ni en una que guarda líneas para algunas
 máquinas con `.if`, que se retoca a mano; y lo que se dibuja pertenece a la
 lámina que se está mirando, aunque el cursor esté dentro de otra que ella
@@ -460,15 +488,17 @@ Para **calcar**, una imagen encima de la lámina, vista a medias:
 Un fichero va encima de todas las láminas; una carpeta, la que se llame como
 el número de la lámina (`12.png`, `12.jpg`), que cambia sola al pasar de
 lámina. La imagen se hace tan grande como quepa **sin deformarse**, y se
-centra. `t` la esconde y la enseña, y `+` y `-` dejan ver más o menos de ella.
+centra. Con ella salen tres botones más: calco, o `t`, la esconde y la
+enseña, y más y menos, o `+` y `-`, dejan ver más o menos de ella. Con el zoom
+se acerca con la lámina.
 
 Para **traer un dibujo hecho en otro programa**, un SVG —el de Inkscape, por
 ejemplo—:
 
     python -m regac draw faro.gac 1 --import casa.svg
 
-Sus contornos entran en el fuente **al final de la lámina**, todos de una vez,
-y un solo Ctrl+Z los quita. Se encaja como una imagen de `--trace`, tan grande
+Sus contornos entran **al final de la lámina**, todos de una vez y sin
+guardar, y un solo Ctrl+Z los quita. Se encaja como una imagen de `--trace`, tan grande
 como quepa sin deformarse y centrado, así que un SVG de 256 por 128 cae píxel
 a píxel, y uno calcado sobre el mismo boceto cae encima de él. Lo que entra:
 
@@ -492,7 +522,8 @@ Mientras se dibuja, la ventana **avisa**:
   pintado;
 - y de **cuántos bytes** ocupa la lámina y todas juntas.
 
-`n` lleva el cursor a la siguiente orden de la que hay algo que decir. Y `c`
+En la lista, una orden de la que hay algo que decir sale en naranja.
+Siguiente aviso, o `n`, lleva el cursor a la siguiente. Y medir, o `c`,
 **mide cuánto tarda la lámina en dibujarse** en la máquina que se mira —el
 Spectrum, el CPC o el MSX—, con el intérprete de verdad en el emulador, en
 segundos de la máquina real, contra el tope de 4 o 5: tarda lo que tarda en

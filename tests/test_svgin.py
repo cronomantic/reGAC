@@ -272,7 +272,8 @@ def test_nothing_to_draw_writes_nothing(tmp_path):
 
 def test_the_window_opens_with_it_in(tmp_path, monkeypatch, capsys):
     """regac draw --import: in before the window opens, and said on the
-    terminal, what was left out first."""
+    terminal, what was left out first; and in the file once it is saved,
+    as anything else drawn."""
     os.environ["SDL_VIDEODRIVER"] = "dummy"
     import pygame
 
@@ -281,7 +282,19 @@ def test_the_window_opens_with_it_in(tmp_path, monkeypatch, capsys):
     path = a_copy(tmp_path)
     drawing = svg(tmp_path, '<line x1="0" y1="0" x2="9" y2="0"/><text>t</text>')
     key = lambda name: pygame.event.Event(pygame.KEYDOWN, key=name, mod=0)  # noqa: E731
-    handed = iter([[], [key(pygame.K_q)]])
+    with open(path, encoding="utf-8") as f:
+        before = f.read()
+    save = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_s,
+                              mod=pygame.KMOD_CTRL)
+
+    def lots():
+        yield []
+        with open(path, encoding="utf-8") as f:
+            assert f.read() == before, "it was written before it was saved"
+        yield [save]
+        yield [key(pygame.K_q)]
+
+    handed = lots()
     monkeypatch.setattr(pygame.event, "get", lambda: next(handed))
     viewer.run(path, 1, "spectrum", scale=2, svg=drawing)
     out = [text for text in capsys.readouterr().out.splitlines()

@@ -74,9 +74,12 @@ class Picture:
     """One picture of a source file, as the lines it is written on.
 
     `why_not` says why it cannot be written into, and is None when it can.
+    With `text`, the source is that and not the file: the window keeps it
+    until it is saved.  What comes out is the source changed, as text; the
+    window writes it into the file when it is saved.
     """
 
-    def __init__(self, path, picture, machine=None):
+    def __init__(self, path, picture, machine=None, text=None):
         self.path = path
         self.picture = int(picture)
         self.why_not = None
@@ -86,8 +89,10 @@ class Picture:
             self.why_not = _("a JSON is only looked at: open the source to "
                              "draw")
             return
-        with open(path, encoding="utf-8", newline="") as f:
-            self.text = f.read()
+        if text is None:
+            with open(path, encoding="utf-8", newline="") as f:
+                text = f.read()
+        self.text = text
         self.newline = "\r\n" if "\r\n" in self.text else "\n"
         self.lines = self.text.split(self.newline)
         name = os.path.basename(path)
@@ -162,7 +167,3 @@ class Picture:
             tail = rest[len(code):]
         lines[self.orders[index] - 1] = indent + text.strip() + tail
         return self.newline.join(lines)
-
-    def write(self, text):
-        with open(self.path, "w", encoding="utf-8", newline="") as f:
-            f.write(text)
