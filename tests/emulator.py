@@ -54,6 +54,12 @@ def worker_port(first=10000):
 
 PORT = worker_port()
 
+# The PCW's port for which of its banks is seen at $C000, and bank 3 as it is
+# written there, with the mark that says a bank number follows: see
+# Session.start_code, and z80/pcw/boot.asm for the others.
+PCW_TOP_PORT = 0xF3
+PCW_BANK_3 = 0x80 | 3
+
 
 def workers():
     """How many of these are running at once, which xdist says."""
@@ -288,6 +294,7 @@ class Session:
         # machine and both come out wrong.  Three separate hunts have started
         # here, so it is checked before anything is launched.
         self.process = self.socket = None
+        self.machine = machine
         # The keys the emulator has been told are down and not yet up: see
         # held, which has to press them again.
         self.down = set()
@@ -435,8 +442,18 @@ class Session:
 
         If the check fails, or the mark never arrives, the whole thing is put
         back and tried again.
+
+        And on the PCW the loader is caught with whatever map it has at that
+        moment, which is not always the one a boot sector is started with:
+        one run in five or so the top of memory is bank 7 and not bank 3, and
+        the keyboard, which the controller keeps in the last sixteen bytes of
+        bank 3, is not at $FFF0 -- every key reads as up, and the test that
+        holds one fails.  So bank 3 is put back at $C000 before the jump, as
+        the boot sector would have it; the build itself is far below.
         """
         def start():
+            if self.machine.upper().startswith("PCW"):
+                self.command(f"write-port {PCW_TOP_PORT} {PCW_BANK_3}")
             self.command(f"set-register PC={at:04X}H")
 
         for attempt in range(tries):

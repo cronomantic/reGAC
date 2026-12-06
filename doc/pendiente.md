@@ -5682,3 +5682,37 @@ en `test_keyboard_cpc.py`: la `A` abajo, un `held()`, y la máquina la sigue
 viendo; y cuando se suelta, se suelta. Sin el arreglo falla diciendo que la
 tecla subió al parar la máquina.
 
+## El teclado del PCW, que a veces no estaba
+
+`test_keyboard_pcw.py::test_a_bit_is_high_while_its_key_is_held` cayó en la
+puerta del editor rehecho, y a solas fallaba una de cada cinco a veinte
+vueltas: pulsada la A, su bit nunca se encendía. Repetida treinta veces
+mirando también los dieciséis bytes del teclado y las páginas de memoria
+(`get-memory-pages`), salió esto:
+
+| vueltas | páginas al empezar | los 16 bytes de `$FFF0` | la A |
+|---|---|---|---|
+| 24 | `RAM0 RAM1 RAM4 RAM3` | el bit que siempre está, encendido | se ve |
+| 6 | `RAM0 RAM1 RAM4 RAM7` | todos a cero, también ése | ni a la segunda |
+
+**No se perdía la tecla: no estaba el teclado.** El controlador lo deja en los
+últimos dieciséis bytes del banco 3, y el programa lo lee en `$FFF0` contando
+con que el banco 3 está arriba. Un PCW sin disco sigue con el cargador que le
+da su teclado, y `start_code` lo pilla con el mapa que tenga en ese momento,
+que unas veces lleva el banco 7 en `$C000`.
+
+**El juego no tiene este problema**: el cargador salta al sector de arranque
+con los bancos de 0 a 3, como dice `z80/pcw/boot.asm`. Es cosa de las pruebas,
+que arrancan el programa a mitad del cargador.
+
+**Arreglo**, en `Session.start_code`: en un PCW, con la máquina parada y antes
+de saltar, se vuelve a poner el banco 3 en `$C000` con `write-port` --el puerto
+`$F3`, con la marca de banco--. El programa de prueba ocupa unos 22 KB desde
+`$0100`, así que nada suyo estaba arriba. `Session` guarda ahora su máquina
+para saberlo. Treinta vueltas seguidas después: treinta con el banco 3, y
+treinta que ven la A. Prueba en `tests/test_harness.py`, contra la máquina de
+papel: un PCW recibe el puerto antes del salto, y otra máquina no.
+
+Lo que ya estaba escrito de las caídas del PCW --«escribir en marcha», arriba--
+era el mismo cargador por otro lado: aquél pisaba lo escrito, éste deja otro
+mapa.

@@ -55,7 +55,9 @@ class Machine:
     # so does everything else that writes a build into a machine.
     put = emulator.Session.put
 
-    def __init__(self, spoils=0):
+    def __init__(self, spoils=0, machine="48k"):
+        self.machine = machine
+        self.ports = []                 # (port, value, starts before it)
         self.memory = {}
         self.spoils = spoils
         self.builds = 0                 # how many times it was given the whole
@@ -77,6 +79,8 @@ class Machine:
                 self.memory[where + 3] ^= 0xFF
         elif words[0] == "set-register":
             self.starts += 1
+        elif words[0] == "write-port":
+            self.ports.append((int(words[1]), int(words[2]), self.starts))
 
     def read(self, at, length, zone=None):
         return bytes(self.memory.get(at + n, 0) for n in range(length))
@@ -136,3 +140,17 @@ def test_what_has_to_happen_while_it_is_held_waits_for_the_check():
     machine = Machine(spoils=99)
     assert not machine.put(blob, AT, tries=2, then=lambda: seen.append("never"))
     assert seen == [2], "it was done although the build never landed whole"
+
+
+def test_a_pcw_is_started_with_bank_3_at_the_top():
+    """The loader of a PCW with no disk is caught with whatever map it has,
+    and now and then that has bank 7 at $C000: the keyboard, in the last
+    sixteen bytes of bank 3, is then not at $FFF0 and every key reads as up.
+    Bank 3 is put back while the machine is held, before the jump; and
+    nothing of the kind is done to any other machine."""
+    blob = bytes(range(256))
+    pcw = Machine(machine="PCW8256")
+    assert started(pcw, blob)
+    assert pcw.ports == [(0xF3, 0x83, 0)], pcw.ports
+    other = Machine()
+    assert started(other, blob) and other.ports == []
