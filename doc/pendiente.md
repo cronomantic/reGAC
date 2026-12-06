@@ -5716,3 +5716,24 @@ papel: un PCW recibe el puerto antes del salto, y otra máquina no.
 Lo que ya estaba escrito de las caídas del PCW --«escribir en marcha», arriba--
 era el mismo cargador por otro lado: aquél pisaba lo escrito, éste deja otro
 mapa.
+
+## Y el 464 al revés, que a veces arrancaba roto
+
+En la puerta del arreglo del PCW cayó
+`test_low_cpc.py::test_it_plays_with_the_interpreter_under_the_database`, en
+paralelo: la pantalla en blanco a los dos minutos. A solas pasaba cuatro de
+cuatro.
+
+La prueba hace lo que el cargador: el fichero en `$4000` con el mover delante,
+el mover lanzado, y la base de datos encima. Entre lo segundo y lo tercero
+había **medio segundo de nuestro reloj**, sin `longer` y sin mirar nada. El
+mover copia unos quince kilobytes con `ldir` hasta `$0400`; con cinco
+emuladores a la vez, a veces no había acabado, y la base de datos caía sobre
+una copia a medias. **Comprobado quitando la espera**: falla una de cada tres,
+con la pantalla llena de basura.
+
+Ahora se espera a lo que importa: que el intérprete esté entero en `$0400`
+--leído en la RAM, porque ahí la ROM baja tapa lo que hay debajo-- y que el
+procesador haya salido del mover. Con tope de diez segundos alargados. Al
+cargador de verdad no le pasa: el `CALL` de BASIC no vuelve hasta que el mover
+ha terminado.

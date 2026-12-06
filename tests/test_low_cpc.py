@@ -105,8 +105,21 @@ def started(session, code, data):
         "the interpreter never landed whole"
     )
     session.jump(CPC_LOW_DATABASE_AT)
-    time.sleep(0.5)
-    # The mover has come back to whatever was behind it and the machine is
+    # The database goes over the mover, so the mover has to be finished: the
+    # interpreter all the way down where it runs, and the processor out of
+    # the mover.  This was half a second of our clock, which with five
+    # emulators at once was now and then not long enough -- the database
+    # landed on a copy still going, and the interpreter came out blank or
+    # in pieces.  With no wait at all it failed one run in three.
+    image = code[emulator.label_address(LISTING, "code_image")
+                 - CPC_LOW_DATABASE_AT:]
+    mover = range(CPC_LOW_DATABASE_AT, CPC_LOW_DATABASE_AT + len(code) - len(image))
+    deadline = time.time() + emulator.longer(10.0)
+    while (session.read(CPC_LOW_CODE_AT, len(image), zone=session.RAM) != image
+           or session.pc() in mover):
+        assert time.time() < deadline, "the mover never carried the code down"
+        time.sleep(0.05)
+    # It has come back to whatever was behind it and the machine is
     # running that, so this one is written with it held as well -- and read
     # back, because what it is running could have been anything.
     assert session.put(data, CPC_LOW_DATABASE_AT), (
