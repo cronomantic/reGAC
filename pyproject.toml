@@ -17,7 +17,8 @@ dependencies = [
 
 # `regac` as a command, the same as `python -m regac`.  It is installed from
 # the checkout itself (`poetry install`, or `pip install -e .`), because the
-# interpreters it builds with are the folders beside it, z80/ and x86/.
+# interpreters it builds with are the folders beside it, z80/ and x86/, and
+# the listings of zxv/.
 [project.scripts]
 regac = "regac.__main__:main"
 

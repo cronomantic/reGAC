@@ -41,7 +41,13 @@ instalar nada:
 Las rutas se cuentan desde el propio fichero de proyecto. `name` y `source`
 hay que decirlos; `output`, si no se dice, es `release`. Las máquinas se llaman
 `spectrum48`, `spectrum128`, `plus3`, `cpc464`, `cpc6128`, `msx`, `next`,
-`pcw` y `pc`.
+`pcw`, `pc` y `zxv`.
+
+La ZX-V no se ensambla: la aventura se convierte en un programa en su BASIC,
+como con `regac zxv`, y sale en `zxv/` como `faro.bas` y `faro.bin`. Su nombre
+solo puede llevar letras, cifras, `-` y `_`, porque va dentro del listado. No
+admite ninguna de las perillas de abajo, que son de un intérprete en
+ensamblador.
 
 `name` es el nombre de lo que sale: `faro.tap`, `faro.dsk`. Donde un nombre
 tiene que caber en ocho letras --los ficheros dentro de un disco del 6128 y el
@@ -57,7 +63,7 @@ mayúsculas: un proyecto `megacorp1` sale en `megacorp1.dsk` y se arranca con
 | `screen` | el volcado de pantalla que se ve mientras carga | ninguna |
 | `scale` | a cuántos píxeles de la máquina sale un punto de la lámina: un número, o dos como `[2, 1]` | 1 |
 
-Las tres son de una máquina. Arriba del todo, del proyecto entero, sólo van
+Las tres son de una máquina, y de ninguna la ZX-V. Arriba del todo, del proyecto entero, sólo van
 `name`, `source`, `output` y `targets`.
 
 Un nombre que no esté en esa lista es un error y se dice, en vez de construir
@@ -115,3 +121,4 @@ zip, una carpeta por máquina:
     plus3        -> plus3\faro.dsk
     spectrum128  -> spectrum128\faro.tap
     spectrum48   -> spectrum48\faro.tap
+    zxv          -> zxv\faro.bas, zxv\faro.bin

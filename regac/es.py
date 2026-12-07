@@ -1023,9 +1023,13 @@ SAID = {
         "cómo se llaman los ficheros en la tarjeta (por defecto, como la "
         "entrada, en minúsculas)",
     "which machine to read a source for, for one that keeps some lines for "
-    "some of them; the pictures are the Spectrum's":
+    "some of them (default: zxv)":
         "para qué máquina leer una fuente, en una que guarda líneas para "
-        "algunas de ellas; las láminas son las del Spectrum",
+        "algunas de ellas (por defecto, zxv)",
+    "{name} will not do as a name on a ZX-V card: letters, digits, - and _ "
+    "only":
+        "{name} no vale como nombre en una tarjeta de la ZX-V: solo letras, "
+        "cifras, - y _",
     "ERROR: {name} will not do as a name on the card: letters, digits, - and "
     "_ only; give one with --name":
         "ERROR: {name} no vale como nombre en la tarjeta: solo letras, cifras, "

@@ -119,8 +119,8 @@ def test_it_compiles_and_says_nothing_is_missing(tmp_path):
 
 @needs_assemblers
 def test_every_machine_it_names_comes_out(tmp_path):
-    """The project file names nine; a build writes nine media, and not one
-    of them is empty; and all nine in the zip, as they are on the disk."""
+    """The project file names ten; a build writes their media, and not one
+    of them is empty; and all of them in the zip, as they are on the disk."""
     where = str(tmp_path / "salida")
     bundle = str(tmp_path / "faro.zip")
     regac("make", PROJECT, "--output", where, "--zip", bundle)
@@ -129,7 +129,7 @@ def test_every_machine_it_names_comes_out(tmp_path):
         for name in os.listdir(os.path.join(where, folder)):
             made[folder] = os.path.getsize(os.path.join(where, folder, name))
     assert set(made) == {"spectrum48", "spectrum128", "plus3", "cpc464",
-                         "cpc6128", "msx", "next", "pcw", "pc"}, made
+                         "cpc6128", "msx", "next", "pcw", "pc", "zxv"}, made
     assert all(size > 1024 for size in made.values()), made
     # and the Next keeps its game under the project's name
     with open(os.path.join(where, "next", "faro.nex"), "rb") as f:
@@ -239,7 +239,7 @@ def test_the_release_builds_every_machine(tmp_path):
     subprocess.run([sys.executable, "-m", "regac", "make",
                     str(clean / "ejemplo" / "faro.toml"), "--output", where],
                    cwd=str(clean), check=True, capture_output=True, text=True)
-    assert len(os.listdir(where)) == 9, os.listdir(where)
+    assert len(os.listdir(where)) == 10, os.listdir(where)
 
 
 if __name__ == "__main__":

@@ -266,7 +266,7 @@ def test_the_command_writes_what_convert_gives(tmp_path):
         [sys.executable, "-m", "regac", "zxv", FARO, str(tmp_path)],
         cwd=ROOT, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
-    listing, data = convert(read_adventure(FARO, "spectrum48"), "faro")
+    listing, data = convert(read_adventure(FARO, "zxv"), "faro")
     assert (tmp_path / "faro.bas").read_bytes() == listing
     assert (tmp_path / "faro.bin").read_bytes() == data
 
@@ -280,3 +280,17 @@ def test_the_command_will_not_take_a_name_the_card_cannot(tmp_path):
         cwd=ROOT, capture_output=True, text=True)
     assert done.returncode != 0
     assert not os.listdir(tmp_path)
+
+
+def test_make_converts_it_too(tmp_path):
+    import subprocess
+
+    done = subprocess.run(
+        [sys.executable, "-m", "regac", "make",
+         os.path.join(ROOT, "ejemplo", "faro.toml"), "-t", "zxv",
+         "-o", str(tmp_path)],
+        cwd=ROOT, capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    listing, data = convert(read_adventure(FARO, "zxv"), "faro")
+    assert (tmp_path / "zxv" / "faro.bas").read_bytes() == listing
+    assert (tmp_path / "zxv" / "faro.bin").read_bytes() == data

@@ -5909,5 +5909,10 @@ cuánto dura y hacia dónde va. El clic de las teclas suena con `BEEP`.
 - ~~**Sacarlo por la línea de órdenes** de `regac` y del `make`, y explicarlo
   en el manual, en los dos idiomas.~~ **`regac zxv aventura.gac carpeta`**
   deja `aventura.bas` y `aventura.bin`, con el nombre del fuente en minúsculas
-  o el de `--name`; en el manual, en los README y con prueba. **Queda el
-  `make`**: si la ZX-V tiene que ser un destino más de un proyecto.
+  o el de `--name`; en el manual, en los README y con prueba. ~~**Queda el
+  `make`**: si la ZX-V tiene que ser un destino más de un proyecto.~~
+  **Decidido por el usuario: sí.** `[targets.zxv]` en el proyecto, y `make`
+  la convierte en vez de ensamblarla: `salida/zxv/faro.bas` y `faro.bin`. No
+  admite `banks`, `screen` ni `scale`. El fuente se lee con su propia
+  etiqueta, `zxv`, sola como `next` y `pc`, y `regac zxv` lo lee igual. El faro
+  la tiene en su proyecto, y la entrega lleva `zxv/` para poder construirla.

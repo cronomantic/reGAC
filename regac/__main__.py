@@ -44,6 +44,7 @@ from .media import (MSX_SCREEN_BYTES, PCW_SCREEN_BYTES, banks_of, cpc6128_disk,
 from .project import (TARGETS, ProjectError, assemble, screen_for,
                       symbols_of, wide)
 from .project import read as read_project
+from .zxv import ConvertError
 from .png import save_picture
 from .srcgen import generate
 from .text import INK_CHAR, TextStore, commands_of, expand
@@ -538,36 +539,50 @@ def dos_name(name):
     return (kept or "GAME")[:8]
 
 
-def cmd_zxv(args):
-    """The adventure as a program in ZX-V's own BASIC: a listing and a file
-    of bytes to go beside it on the card.  See regac/zxv.py."""
+def zxv_name(name):
+    """The name an adventure has on a ZX-V card, or None if it will not do.
+    It goes into the listing as a string, and names the files on the card
+    and the game saved there."""
     import re
 
-    from .zxv import ConvertError, convert
-
-    name = args.name or os.path.splitext(os.path.basename(args.input))[0]
     name = name.lower()
-    # It goes into the listing as a string, and becomes the names of the
-    # files on the card and of the game saved there.
-    if not re.fullmatch(r"[a-z0-9_-]+", name):
-        sys.exit(_("ERROR: {name} will not do as a name on the card: letters, "
-                   "digits, - and _ only; give one with --name", name=name))
-    ddb = read_either(args)
-    try:
-        listing, data = convert(ddb, name)
-    except (ConvertError, BuildError) as e:
-        sys.exit(_("ERROR: {what}", what=e))
-    os.makedirs(args.output, exist_ok=True)
+    return name if re.fullmatch(r"[a-z0-9_-]+", name) else None
+
+
+def write_zxv(ddb, name, where):
+    """The listing and its data, written in `where`: what was written, and a
+    row that says how big they are.  See regac/zxv.py."""
+    from .zxv import convert
+
+    listing, data = convert(ddb, name)
+    os.makedirs(where, exist_ok=True)
     written = []
     for suffix, content in ((".bas", listing), (".bin", data)):
-        path = os.path.join(args.output, name + suffix)
+        path = os.path.join(where, name + suffix)
         with open(path, "wb") as f:
             f.write(content)
         written.append(path)
+    return written, [_("  listing {listing} bytes, data {data} bytes; on "
+                       "ZX-V: LOAD \"{name}.bas\" and RUN",
+                       listing=len(listing), data=len(data), name=name)]
+
+
+def cmd_zxv(args):
+    """The adventure as a program in ZX-V's own BASIC: a listing and a file
+    of bytes to go beside it on the card."""
+    asked = args.name or os.path.splitext(os.path.basename(args.input))[0]
+    name = zxv_name(asked)
+    if name is None:
+        sys.exit(_("ERROR: {name} will not do as a name on the card: letters, "
+                   "digits, - and _ only; give one with --name", name=asked))
+    ddb = read_either(args)
+    try:
+        written, room = write_zxv(ddb, name, args.output)
+    except (ConvertError, BuildError) as e:
+        sys.exit(_("ERROR: {what}", what=e))
     print(f"{args.input} -> " + ", ".join(written))
-    print(_("  listing {listing} bytes, data {data} bytes; on ZX-V: "
-            "LOAD \"{name}.bas\" and RUN", listing=len(listing),
-            data=len(data), name=name))
+    for row in room:
+        print(row)
 
 
 def cmd_make(args):
@@ -619,10 +634,13 @@ def cmd_make(args):
                 except SourceError as e:
                     sys.exit(_("ERROR: {what}", what=e))
             try:
-                noises = make_noises(ddb, tree)
-                written, room = make_one(TARGETS[which], settings, ddb, name,
-                                         root, output, tree, noises)
-            except (ProjectError, BuildError) as e:
+                if TARGETS[which].assembler is None:
+                    written, room = make_zxv(ddb, name, output)
+                else:
+                    noises = make_noises(ddb, tree)
+                    written, room = make_one(TARGETS[which], settings, ddb,
+                                             name, root, output, tree, noises)
+            except (ProjectError, BuildError, ConvertError) as e:
                 # what did not fit, and by how much, before why it stopped
                 room = getattr(e, "room", ())
                 if room:
@@ -643,6 +661,16 @@ def cmd_make(args):
             for path in everything:
                 bundle.write(path, os.path.relpath(path, output))
         print(f"{'':12} -> {args.zip}")
+
+
+def make_zxv(ddb, name, output):
+    """ZX-V, which is converted and not assembled: the listing and its data
+    in the machine's folder of the output, named as the project says."""
+    card = zxv_name(name)
+    if card is None:
+        raise ProjectError(_("{name} will not do as a name on a ZX-V card: "
+                             "letters, digits, - and _ only", name=name))
+    return write_zxv(ddb, card, os.path.join(output, "zxv"))
 
 
 # The interpreters, which make copies to assemble; and what a build leaves
@@ -1014,11 +1042,10 @@ def main():
     p.add_argument("-n", "--name",
                    help=_("what the files are called on the card (default: "
                           "the input's, in lower case)"))
-    p.add_argument("-m", "--machine", default="spectrum48",
+    p.add_argument("-m", "--machine", default="zxv",
                    choices=sorted(MACHINE_LABELS),
                    help=_("which machine to read a source for, for one that "
-                          "keeps some lines for some of them; the pictures "
-                          "are the Spectrum's"))
+                          "keeps some lines for some of them (default: zxv)"))
     p.set_defaults(func=cmd_zxv)
 
     p = sub.add_parser("text", help=_("report what the text costs once packed"))

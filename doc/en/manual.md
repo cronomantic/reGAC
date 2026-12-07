@@ -4,7 +4,7 @@
 
 This and [`gac.md`](gac.md) are all that is needed. Between them is the whole
 road: what to install, how an adventure is written, how it is checked and how
-it is built for nine machines. [`source-format.md`](source-format.md) is the
+it is built for nine eighties machines and for ZX-V. [`source-format.md`](source-format.md) is the
 source format in full, and [`project.md`](project.md) the project file.
 
 The rest of `doc/`, in Spanish only, is the **development diary** -- what was
@@ -81,7 +81,7 @@ to bottom to be read as a tutorial. It is in Spanish, like the adventures of
 
     python -m regac make ejemplo/faro.toml
 
-builds it for the nine machines and leaves them in `ejemplo/salida/`, a folder
+builds it for the ten machines and leaves them in `ejemplo/salida/`, a folder
 for each. Load one in the emulator you have and it is playing. With `--zip
 faro.zip` they go into a zip as well, as they are on the disk, to hand out.
 `make` assembles in a copy of the interpreters, in a temporary folder it

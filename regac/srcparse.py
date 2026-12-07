@@ -188,6 +188,10 @@ MACHINE_LABELS = {
     # The PC, which was built reading its source with no name at all, so
     # that a `.if` gave it only its `.else` and nothing could be kept for it.
     "pc": ("pc",),
+    # ZX-V, whose adventure is a program in its own BASIC: see regac/zxv.py.
+    # Its pictures are drawn as a Spectrum's, but it is not one, any more
+    # than the Next is, and answers to its own name only.
+    "zxv": ("zxv",),
 }
 EVERY_LABEL = {label for labels in MACHINE_LABELS.values() for label in labels}
 

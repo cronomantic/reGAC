@@ -41,7 +41,13 @@ install:
 The paths are counted from the project file itself. `name` and `source` have
 to be said; `output`, if it is not said, is `release`. The machines are called
 `spectrum48`, `spectrum128`, `plus3`, `cpc464`, `cpc6128`, `msx`, `next`,
-`pcw` and `pc`.
+`pcw`, `pc` and `zxv`.
+
+ZX-V is not assembled: the adventure is converted into a program in its
+BASIC, as `regac zxv` does, and comes out in `zxv/` as `faro.bas` and
+`faro.bin`. Its name may only have letters, digits, `-` and `_`, because it
+goes inside the listing. It takes none of the knobs below, which are an
+interpreter in assembler's.
 
 `name` is what comes out is called: `faro.tap`, `faro.dsk`.  Where a name has
 to fit in eight letters -- the files inside a 6128's disk and the PC's `.EXE`
@@ -56,7 +62,7 @@ to fit in eight letters -- the files inside a 6128's disk and the PC's `.EXE`
 | `screen` | the screen dump seen while it loads | none |
 | `scale` | how many of the machine's pixels a point of the picture takes: a number, or two as `[2, 1]` | 1 |
 
-The three are a machine's. At the top, for the whole project, go only `name`,
+The three are a machine's, and none of them ZX-V's. At the top, for the whole project, go only `name`,
 `source`, `output` and `targets`.
 
 A name not in that list is a mistake and is said, instead of something else
@@ -114,3 +120,4 @@ as well, a folder a machine:
     plus3        -> plus3\faro.dsk
     spectrum128  -> spectrum128\faro.tap
     spectrum48   -> spectrum48\faro.tap
+    zxv          -> zxv\faro.bas, zxv\faro.bin

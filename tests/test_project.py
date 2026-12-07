@@ -159,6 +159,9 @@ def test_it_says_what_is_wrong_with_a_project(tmp_path):
         # as the manual wrote it for a long time, and it fell over in Python
         ('name = "x"\nsource = "faro.json"\n[targets.pcw]\nscale = "2x"\n',
          "one number or two"),
+        # converted and not assembled, so a loading screen means nothing
+        ('name = "x"\nsource = "faro.json"\n[targets.zxv]\nscreen = "a"\n',
+         "screen"),
     ):
         path = a_project(where, body, screens=False, adventure=False)
         try:
@@ -389,6 +392,11 @@ def test_the_table_says_what_each_machine_needs():
     """Every machine in the table has to name a source that is there, or the
     first anyone hears of it is a build that fails."""
     for name, target in TARGETS.items():
+        if target.assembler is None:
+            # converted and not assembled: what it is converted with
+            for shared in ("game.bas", "picture.bas"):
+                assert os.path.exists(os.path.join(ROOT, target.folder, shared))
+            continue
         source = os.path.join(ROOT, target.folder, target.source)
         assert os.path.exists(source), f"{name} names {source}, which is not there"
         assert target.media or target.release, f"{name} makes no medium at all"

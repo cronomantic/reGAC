@@ -12,6 +12,9 @@ poetry.lock
 regac
 z80
 x86
+zxv/LICENSE
+zxv/game.bas
+zxv/picture.bas
 runGAC.py
 runGAC_pygame.py
 deGAC.py

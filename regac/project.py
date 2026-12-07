@@ -104,6 +104,7 @@ PCW = os.path.join("z80", "pcw")
 MSX = os.path.join("z80", "msx")
 NEXT = os.path.join("z80", "next")
 PC = "x86"
+ZXV = "zxv"
 
 # What each machine needs.  A tape is written by the assembler itself, because
 # on a Spectrum the medium is blocks of the very thing being assembled; a disk
@@ -171,7 +172,19 @@ TARGETS = {
         machine="pc", folder=PC, source="game.asm", database="game.rgac",
         banks="64k", release="pc", binary="game.bin", assembler="nasm",
     ),
+    # ZX-V, which takes no interpreter at all: the adventure is converted
+    # into a program in the machine's own BASIC, by regac/zxv.py, and that
+    # and its data are what go on the card.  Nothing is assembled.
+    "zxv": Target(
+        machine="zxv", folder=ZXV, source=None, database=None,
+        assembler=None,
+    ),
 }
+
+# What a machine that is not built by assembling may be told: nothing, so far.
+# A loading screen, banks and a scale are all things an interpreter in
+# assembler is told about.
+CONVERTED = {"zxv": set()}
 
 # What a target may say for itself, and nothing else: a name that is not here
 # is a mistake, and saying so beats building the wrong thing quietly.
@@ -200,7 +213,7 @@ def read(path):
             raise ProjectError(_("{path}: there is no {machine}; try one of "
                                  "{machines}", path=path, machine=name,
                                  machines=", ".join(sorted(TARGETS))))
-        strange = set(settings) - TARGET_KEYS
+        strange = set(settings) - CONVERTED.get(name, TARGET_KEYS)
         if strange:
             raise ProjectError(_("{path}: {machine} says {keys}, which means "
                                  "nothing", path=path, machine=name,

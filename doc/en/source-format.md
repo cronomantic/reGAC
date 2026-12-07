@@ -410,7 +410,7 @@ The machine can be named, and the family it belongs to:
 | `amstrad` | `cpc`, `pcw` |
 | `msx` | `msx`, `msx2` |
 
-and on their own are `next`, `pc` and `sam`. A name that does not exist is a
+and on their own are `next`, `pc`, `sam` and `zxv`. A name that does not exist is a
 mistake and is said: a typo that quietly takes half an adventure with it is
 the worst thing that could happen here. The same for a `.if` never ended, an
 `.else` on its own or a `.if` with no machines.

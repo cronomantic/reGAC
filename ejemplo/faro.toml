@@ -27,3 +27,5 @@ output = "salida"
 [targets.pcw]
 
 [targets.pc]
+
+[targets.zxv]

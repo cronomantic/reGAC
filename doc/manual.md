@@ -4,7 +4,7 @@
 
 Esto y [`gac.md`](gac.md) son todo lo que hace falta. Entre los dos está el
 camino entero: qué instalar, cómo se escribe una aventura, cómo se comprueba y
-cómo se construye para nueve máquinas.
+cómo se construye para nueve máquinas de los ochenta y para la ZX-V.
 
 Lo demás que hay en `doc/` son **diarios de desarrollo** —lo que se midió, en
 qué orden y por qué— y no sirven de referencia.
@@ -79,7 +79,7 @@ objetos y un enigma, comentada de arriba abajo para leerse como un tutorial.
 
     python -m regac make ejemplo/faro.toml
 
-Construye las nueve máquinas y las deja en `ejemplo/salida/`, una carpeta por
+Construye las diez máquinas y las deja en `ejemplo/salida/`, una carpeta por
 destino. Cárgala en el emulador que tengas y ya está jugando. Con `--zip
 faro.zip` las mete además en un zip, igual que en el disco, para repartirlas.
 `make` ensambla en una copia de los intérpretes, en una carpeta temporal que
