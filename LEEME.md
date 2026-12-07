@@ -91,6 +91,8 @@ se midió, en qué orden y por qué.
 * **z80**: los intérpretes de las máquinas Z80: Spectrum, Amstrad CPC, Amstrad
   PCW, MSX y Spectrum Next.
 * **x86**: el intérprete del PC, en ensamblador 8086 para NASM.
+* **zxv**: el intérprete de ZX-V, en el BASIC de la propia máquina. Por ahora
+  dibuja las láminas, y todavía nada más de una aventura.
 * **runGAC.py**, **runGAC_pygame.py**: el intérprete en Python, en un terminal
   o detrás de una pantalla como la del Spectrum.
 * **deGAC.py**: una aventura sacada de una instantánea de Spectrum o de un
@@ -108,9 +110,10 @@ Dos, a propósito.
 Las herramientas, todo lo que está en Python, son **GNU General Public License
 v3**, cuyo texto está en [LICENSE](LICENSE).
 
-Los intérpretes de [z80/](z80) y [x86/](x86), que es lo que acaba dentro de la
-aventura de alguien, son **licencia MIT**: ver [z80/LICENSE](z80/LICENSE) y
-[x86/LICENSE](x86/LICENSE). Una aventura construida con estas herramientas no
+Los intérpretes de [z80/](z80), [x86/](x86) y [zxv/](zxv), que es lo que acaba
+dentro de la aventura de alguien, son **licencia MIT**: ver
+[z80/LICENSE](z80/LICENSE), [x86/LICENSE](x86/LICENSE) y
+[zxv/LICENSE](zxv/LICENSE). Una aventura construida con estas herramientas no
 lleva ninguna obligación por ellas.
 
 Las letras que recibe una aventura que no trae las suyas,

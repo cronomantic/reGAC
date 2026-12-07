@@ -5737,3 +5737,105 @@ Ahora se espera a lo que importa: que el intérprete esté entero en `$0400`
 procesador haya salido del mover. Con tope de diez segundos alargados. Al
 cargador de verdad no le pasa: el `CALL` de BASIC no vuelve hasta que el mover
 ha terminado.
+
+## ZX-V, en el BASIC de la propia máquina
+
+ZX-V es el ordenador del usuario: RISC-V, inspirado en el Spectrum, con un
+BASIC compatible con el Sinclair y su especificación en
+`E:\proyectos\zxv-spec-1.0`. **Decidido por el usuario**:
+
+- el intérprete va **en el BASIC de la máquina**, un listado que se abre en
+  su editor, y no compilado con ZX Basic ni en C;
+- **nada de GAC en el BASIC**: ni órdenes nuevas ni nada hecho a su medida.
+  Todo con lo que el BASIC ya tiene.
+
+Se empezó por las láminas, porque eran lo que se podía medir sin lo demás y
+lo que podía matar la idea: el BASIC no tiene relleno ni elipse.
+
+### Lo que hay en la máquina, medido
+
+- **No hay choque de color.** `PLOT`, `DRAW` y `CIRCLE` dan a cada píxel su
+  color; los atributos de `22528` sólo se imitan para `PEEK` y `POKE`. Así
+  que la referencia es la de un color por píxel, la del Next (`PixelDevice`):
+  las mismas formas que en el Spectrum, y cada píxel de la tinta o el papel
+  que había al ponerlo.
+- **`DRAW` es la recta de GAC.** Las 169 rectas cortas, de −6 a 6 en cada eje,
+  salen igual que la de reGAC, que es la de la ROM del Spectrum.
+- **`POINT` dice si un píxel es tinta, y `PEEK` en `16384` lo mismo de ocho en
+  ocho**, como en el Spectrum. `PLOT INVERSE 1` lo deja en el color del papel
+  y apagado: es el `BGFILL`.
+- **`PLOT` y `DRAW` llevan siempre `INK`, `PAPER` y `BRIGHT` explícitos.** Sin
+  ellos, el papel y el brillo se toman de la celda: un punto al lado de uno
+  brillante salió brillante.
+- **Velocidad**: unas 13.000 vueltas por segundo de un bucle con `POINT` o
+  `PLOT`; un `DRAW` de 256 píxeles, 0,6 ms.
+
+### El dibujo, `zxv/picture.bas`
+
+`PROC laminas(dirección)` prepara las tablas de la sección de gráficos de
+una base de datos de Spectrum, cargada con `LOAD … CODE`. `PROC dibuja(n)`
+borra la lámina con 16 `PRINT` de espacios, como `gfx_clear`, y la dibuja.
+Las rectas, los rectángulos y las elipses son `PLOT` y `DRAW` con las puntas
+llevadas al borde. El color en curso va en variables, con el 8 y el 9
+resueltos ahí. Un relleno sube y baja por la columna de la semilla como el de
+GAC; los extremos de cada fila salen de un `PEEK` y dos tablas de 256 entradas
+(los ceros de un byte por la derecha y los bits que ocupa), con los bytes del
+centro saltados de uno en uno, y la fila es un `DRAW`. La trama de `SHADE` es
+un `PLOT` de cada dos píxeles.
+
+**Las 196 láminas de las ocho aventuras salen idénticas a la referencia,
+píxel a píxel.** Tiempos de la máquina:
+
+| aventura | la más lenta, en segundos |
+|---|---:|
+| Bangkok1 | 3,02 |
+| Bangkok2 | **17,47** (#28) |
+| megacorp1 | 3,45 |
+| megacorp2 | 4,10 |
+| quijote1 | 3,75 |
+| quijote2 | 4,67 |
+| vajillas1 | 4,83 |
+| vajillas2 | 3,90 |
+
+La mediana es 1,68 s y el 90 % baja de 3,42. **Todo el dibujo cabe en el
+tope de 4-5 s**; lo único fuera es la #28 de Bangkok2, que no dibuja: es el
+parpadeo del borde, 48.626 órdenes de las que 43.821 son `BORDER` (ver «Y lo
+que el perfil descubrió: la lámina casi no dibuja»). En BASIC cada orden
+cuesta unos 0,33 ms de interpretarla.
+
+**Lo que costaba cada cosa**, por regresión sobre las 196 (r² 0,996), antes
+de las tablas: 1,9 ms una fila de relleno, 0,9 ms una recta, 0,33 ms una
+orden, 0,018 ms cada píxel recorrido y 0,1 ms cada punto de la trama. Las
+filas de relleno eran casi cuatro de los cinco o seis segundos de las peores;
+con las tablas, la peor bajó de 5,83 a 4,83 s y la mediana de 2,22 a 1,68.
+
+### Lo que costó, para no repetirlo
+
+- **`LOCAL` es dinámico.** La elipse tenía `FOR q`, y `q` era el final de la
+  lámina en el procedimiento que la llama: todo lo que iba detrás de una
+  elipse se saltaba. 76 láminas mal hasta verlo.
+- **`2^i` no da exacto.** La tabla de potencias de dos hecha así dejaba un
+  resto de `1.42E-14` donde tenía que haber cero, y un tramo salía un píxel
+  corto. Se hace doblando. La prueba tiene el caso.
+- **Un procedimiento no puede llamarse como una palabra clave**: `ln` era
+  `LN`. `zxv-check` lo dice sin la máquina.
+
+### Pruebas
+
+`tests/test_pictures_zxv.py`, con `tests/zxv.py`, que lleva el `zxv-cli`
+--el emulador sin ventana-- y el `zxv-check` de `tools/zxv/`, copiados de
+`E:\proyectos\ZX-V\build\qt`. El listado se teclea con `--paste` y el programa
+deja en la tarjeta, una carpeta nuestra, el tiempo de cada lámina y la página
+de vídeo, `0x2000_4000`, que se compara píxel a píxel. Una prueba con las
+láminas del faro y otras escritas para tocar cada orden y cada caso raro, y
+otra lenta, con `REGAC_SLOW`, con las 196.
+
+### Lo que queda
+
+- ~~**La #28 de Bangkok2**: 17,5 s de parpadeo de borde. Es cosa de decidir:
+  en el original duraba lo que tardaba un Spectrum.~~ **Decidido por el
+  usuario: se queda así**, es lo que tarda la máquina. Es la única lámina que
+  pasa del tope, y no por dibujar.
+- **Todo lo demás del intérprete**: el texto, el analizador, las condiciones,
+  guardar y cargar, el sonido. Y cómo se entrega: un listado y la base de
+  datos en la tarjeta.
