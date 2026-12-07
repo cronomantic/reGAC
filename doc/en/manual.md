@@ -663,8 +663,9 @@ blanks on every machine.
   defined graphics, and the noises come out of the AY. `SAVE` and `LOAD` use
   a file on the card with the name of the adventure. Being BASIC, it is
   slower: a picture takes about two seconds to draw, and the busiest up to
-  five. And the BASIC
-  has the memory it has: Los pájaros de Bangkok leaves about 20 KB free.
+  five. And the BASIC has the memory it has: the eight adventures of the
+  time all fit, and the largest, the second part of Los pájaros de Bangkok,
+  has about 6 KB left while it is played.
 - **PC with a CGA.** A DOS `.EXE` with the name of the project, which runs on
   any PC from an XT at 4.77 MHz with a CGA or something that does its mode of
   320 by 200. Four colours **chosen for every picture** among those the CGA

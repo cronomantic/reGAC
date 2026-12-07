@@ -656,8 +656,10 @@ con la letra de la ROM. Sin eso, imprimirían en blanco en todas las máquinas.
   Las letras acentuadas van en los gráficos de usuario, y los ruidos salen
   por el AY. `SAVE` y `LOAD` usan un fichero en la tarjeta con el nombre de la
   aventura. Al ser BASIC va más despacio: una lámina tarda en dibujarse en
-  torno a dos segundos, y hasta cinco las más cargadas. Y la memoria del BASIC es la que es: Los pájaros de
-  Bangkok deja unos 20 KB libres.
+  torno a dos segundos, y hasta cinco las más cargadas. Y la memoria del
+  BASIC es la que es: las ocho aventuras de la época caben, y a la más grande,
+  la segunda parte de Los pájaros de Bangkok, le quedan unos 6 KB mientras se
+  juega.
 - **PC con CGA.** Un `.EXE` de DOS con el nombre del proyecto, que corre en
   cualquier PC desde un XT a 4,77 MHz con una CGA o algo que haga su modo de
   320 por 200. Cuatro colores **elegidos para cada lámina** entre los que la

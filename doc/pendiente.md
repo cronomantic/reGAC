@@ -5870,8 +5870,23 @@ fija, con `zxv/picture.bas` dentro para las láminas. `tests/test_game_zxv.py`
 juega en la máquina la solución del faro hasta el final, y con `REGAC_SLOW`
 los paseos del espejo por MegaCorp II, Bangkok y el Quijote II. Las cuatro
 transcripciones salen línea a línea iguales que las de `runGAC.py`. La parte
-fija sigue al Z80 (`z80/common/*.asm`) donde los dos difieren. Bangkok, la
-más grande, deja unos 20 KB libres.
+fija sigue al Z80 (`z80/common/*.asm`) donde los dos difieren.
+
+**Las ocho aventuras**: las otras cinco (MegaCorp I, Bangkok I, Quijote I y
+las dos Vajillas) no tienen paseo del espejo, así que `test_game_zxv.py` les
+hace uno con su vocabulario: mirar, el inventario, las direcciones que
+conocen, coger y examinar seis nombres, dejar uno, una palabra que no
+conocen. Las ocho dicen lo mismo que `runGAC.py` línea a línea. Al acabar, la
+partida escribe en `fin.txt` lo que dice `FREE`, y la prueba pide que queden
+al menos 4 KB. **Lo que queda**, con todo creado y las láminas dibujadas:
+Bangkok II, 5.965 bytes; Quijote I, 19.469; Bangkok I, 26.051; Quijote II,
+29.206; MegaCorp II, 32.248; MegaCorp I, 33.597; Vajillas II, 34.310;
+Vajillas I, 38.184. Los 20 KB de Bangkok II que se apuntaron antes eran con
+el programa recién cargado, antes de que el `RUN` cree las tablas, que en
+Bangkok II son unos 11 KB y el resto variables y procedimientos. 6 KB bastan
+para lo que el paseo no hace: la copia de la partida de `SAVE`, unos 600
+bytes, y los ocho niveles de `DO`. El relleno de las láminas no es
+recursivo, así que no gasta según la lámina.
 
 **Lo que encontró en `runGAC.py`**, que era el que se equivocaba, las tres veces
 contra el Z80 y el original:

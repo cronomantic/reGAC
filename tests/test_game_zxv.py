@@ -149,20 +149,64 @@ def test_the_lighthouse_is_won_as_runGAC_wins_it(tmp_path):
     assert "Fin de la aventura" in " ".join(zx.split())
 
 
+# What the game leaves of the BASIC's memory, at the end of a walk, has to be
+# enough for what a walk may not have done: SAVE's copy of the game, some six
+# hundred bytes at Bangkok, and DO's eight levels of LOCAL.  Bangkok's second
+# part, the largest, ends with about six thousand.
+LEFT_AT_LEAST = 4096
+
+
+def a_walk(ddb):
+    """For an adventure with no walk of its own: a look, the inventory, the
+    ways it knows, taking and examining six of its nouns, dropping one, a word
+    it does not, and the ways again."""
+    verbs = {w.upper() for w in ddb.get("verbs", {})}
+    nouns = [w.upper() for w, _ in sorted(ddb.get("nouns", {}).items(),
+                                          key=lambda x: x[1])][:6]
+
+    def known(*words):
+        return next((w for w in words if w in verbs), None)
+
+    orders = [w for w in (known("MIRAR", "REDESCRIBIR", "LOOK"),
+                          known("INVENTARIO", "I")) if w]
+    ways = [w for w in ("NORTE", "SUR", "ESTE", "OESTE", "SUBIR", "BAJAR",
+                        "ARRIBA", "ABAJO", "ENTRAR", "SALIR", "N", "S", "E",
+                        "O") if w in verbs][:8]
+    take, look, drop = (known("COGER", "COGE"), known("EXAMINAR", "EXAMINA"),
+                        known("DEJAR", "DEJA"))
+    orders += ways[:4]
+    for noun in nouns:
+        orders += [f"{verb} {noun}" for verb in (take, look) if verb]
+    if drop and nouns:
+        orders.append(f"{drop} {nouns[0]}")
+    return orders + ["XYZZY"] + ways[4:] + ways[:2]
+
+
+def left(card):
+    """What FREE said when the game ended, which it writes in fin.txt."""
+    with open(os.path.join(card, "fin.txt"), encoding="latin-1") as f:
+        return int(f.read().split()[1])
+
+
 @needs_tools
 @is_slow
-@pytest.mark.parametrize("name", ["megacorp2", "Bangkok2", "quijote2"])
+@pytest.mark.parametrize("name", ["megacorp2", "Bangkok2", "quijote2",
+                                  "megacorp1", "Bangkok1", "quijote1",
+                                  "vajillas1", "vajillas2"])
 def test_a_walk_says_what_runGAC_says(tmp_path, name):
+    """The mirror's walks where there is one, and one out of the vocabulary
+    where there is not: every adventure there is, on the machine."""
     from test_mirror_z80 import WALKS
 
     with open(os.path.join(ROOT, "snapshots", name + ".json"),
               encoding="utf-8") as f:
         ddb = json.load(f)
-    orders = WALKS[name]
-    zx = played(ddb, name.lower(), orders, str(tmp_path / "card"),
-                frames=40000)
+    orders = WALKS.get(name) or a_walk(ddb)
+    card = str(tmp_path / "card")
+    zx = played(ddb, name.lower(), orders, card, frames=40000)
     tidy, ours = same(ddb, orders, zx)
     assert ours == tidy
+    assert left(card) >= LEFT_AT_LEAST, left(card)
 
 
 # -- noises ------------------------------------------------------------------

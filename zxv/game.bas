@@ -88,7 +88,7 @@
 440 PROC di(242): GO TO 310
 450 REM Se acabo: la puntuacion, si la aventura no dice que no
 460 IF m$(4)<>"1" THEN PROC linea: PROC di(249): PROC numero(n(1)): PROC di(250): PROC numero(n(128)*256+n(127)): PROC di(255): PROC linea
-470 IF lg THEN CLOSE #4: OPEN #4,"fin.txt" OUT: PRINT #4;"fin": CLOSE #4
+470 IF lg THEN CLOSE #4: OPEN #4,"fin.txt" OUT: PRINT #4;"fin ";FREE: CLOSE #4
 480 IF sc=0 THEN PAUSE 0
 490 POKE 23606,0: POKE 23607,60: POKE 23675,88: POKE 23676,255: STOP
 500 REM Una sala: su lamina, su descripcion y lo que hay en ella
