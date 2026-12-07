@@ -95,6 +95,19 @@ def run(text, card, frames, screenshot=None):
     subprocess.run(order, check=True, capture_output=True, timeout=3600)
 
 
+def type_in(card, typed, frames, screenshot=None, wav=None):
+    r"""Start the machine with `card` as its SD card and type `typed` at it,
+    as --type takes it: \n is the enter key.  With `wav`, what it sounds is
+    recorded there, without the editor's click on every key typed."""
+    order = [find("zxv-cli"), "--sd", card, "--type", typed,
+             "--frames", str(frames)]
+    if screenshot:
+        order += ["--screenshot", screenshot]
+    if wav:
+        order += ["--wav", wav, "--no-click"]
+    subprocess.run(order, check=True, capture_output=True, timeout=3600)
+
+
 def page_colours(path, rows=PICTURE_ROWS):
     """A dump of page 0 as the colour of each pixel, row after row.  Black
     comes back as 8 when it was drawn bright, and as 0 when not: both are

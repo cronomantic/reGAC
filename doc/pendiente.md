@@ -5836,6 +5836,75 @@ otra lenta, con `REGAC_SLOW`, con las 196.
   en el original duraba lo que tardaba un Spectrum.~~ **Decidido por el
   usuario: se queda así**, es lo que tarda la máquina. Es la única lámina que
   pasa del tope, y no por dibujar.
-- **Todo lo demás del intérprete**: el texto, el analizador, las condiciones,
+- ~~**Todo lo demás del intérprete**: el texto, el analizador, las condiciones,
   guardar y cargar, el sonido. Y cómo se entrega: un listado y la base de
-  datos en la tarjeta.
+  datos en la tarjeta.~~ Ver «La aventura convertida a BASIC», abajo.
+
+### La aventura convertida a BASIC
+
+**Decidido por el usuario**: no un intérprete que lea la base de datos, sino
+**cada aventura convertida en un programa BASIC**. reGAC escribe un listado
+con una parte fija, la misma en todas (el analizador, el texto, la entrada,
+los objetos y las salidas, guardar y cargar, el sonido y el dibujo), y una
+parte propia: las condiciones hechas líneas de BASIC, y los mensajes, las
+salas y los objetos como cadenas. Se lee y se toca en el editor de ZX-V, y
+cada condición la evalúa el BASIC directamente en vez de pasar por un
+intérprete escrito en BASIC.
+
+Y las cuatro decisiones de cómo, todas del usuario:
+
+- **Se entrega un `.bas` y un fichero de datos** con las láminas y la fuente.
+  Se juega con `LOAD "aventura.bas"` y `RUN`. Construir no pide ninguna
+  herramienta de ZX-V.
+- **Las letras acentuadas van a los gráficos de usuario**, los códigos 144 a
+  164, dibujadas con la fuente de la aventura. En ZX-V se ven bien, en
+  pantalla y en el editor; en un editor del PC, como bytes raros. El resto de
+  la fuente, del 32 al 127, con `CHARS`.
+- **La pantalla, como el Spectrum**: la lámina en las 16 filas de arriba y el
+  texto en las 8 de abajo, con las 24 en uso (`POKE 23659,0`) y una entrada
+  propia en la ventana de texto.
+- **Los ruidos, con el AY**, como el 128, el +3, el MSX y el Next.
+
+**Hecho**: `regac/zxv.py` convierte la aventura y `zxv/game.bas` es la parte
+fija, con `zxv/picture.bas` dentro para las láminas. `tests/test_game_zxv.py`
+juega en la máquina la solución del faro hasta el final, y con `REGAC_SLOW`
+los paseos del espejo por MegaCorp II, Bangkok y el Quijote II. Las cuatro
+transcripciones salen línea a línea iguales que las de `runGAC.py`. La parte
+fija sigue al Z80 (`z80/common/*.asm`) donde los dos difieren. Bangkok, la
+más grande, deja unos 20 KB libres.
+
+**Lo que encontró en `runGAC.py`**, que era el que se equivocaba, las tres veces
+contra el Z80 y el original:
+
+- **`CANTDO` si hay verbo o nombre**: una orden con un nombre conocido y nada
+  que hacer con él es «no puedes hacer eso». Solo una orden sin verbo ni nombre
+  es «no te entiendo» (`$7B2C`). `runGAC.py` miraba solo el verbo, así que
+  `JARRO` a secas en MegaCorp le salía como «no te entiendo».
+- **Una descripción empieza en su propia línea** cuando hay gráficos. La
+  máquina vuelve a la izquierda de la línea en que está y escribe encima, que
+  una salida de texto no puede. Sin esto, en MegaCorp salía «INTRODUZCA LA
+  CLAVEINTRODUZCA», y en el Quijote II se cortaban distinto las líneas de la
+  sala 201.
+- **`GET` y `DROP` de un objeto que la aventura no tiene** dicen «no veo uno de
+  esos por aquí» y «no lo tienes», y acaban el turno: es «Lo que encontró en
+  Bangkok», que se arregló en el Z80 y no en `runGAC.py`. `COGER AGUA` decía
+  «Vale».
+
+**Los ruidos, con el AY**: el BASIC no llega a tocar media onda cada vez como
+hacen las máquinas, pero sí a cambiar el periodo del AY una vez por frame. Así
+que `regac/zxv.py` toca cada ruido como lo toca el altavoz de un Spectrum
+(`z80/common/beep.asm`), onda a onda, y apunta lo que tiene que sonar al
+empezar cada sesentavo de segundo: el periodo del tono a 1,77 MHz y el del
+ruido, que va con el tono como en `ay.asm`. Va en la línea `5900+n`.
+`PROC ruido` lo toca con `SOUND` y `WAIT`. `WAIT` y no `PAUSE`, porque `PAUSE`
+acaba con una tecla y se la queda, y se comería lo que se teclee mientras
+suena. Son los ruidos de la aventura o, si no trae, los cinco de
+`effects.asm`. Duran lo mismo que en el Spectrum, con un margen de un frame, y
+un barrido sale en escalones: de uno a once en los del faro y en los cinco de
+`effects.asm`. `test_game_zxv.py` graba lo que suena con `--wav`, y comprueba
+cuánto dura y hacia dónde va. El clic de las teclas suena con `BEEP`.
+
+**Falta**:
+
+- **Sacarlo por la línea de órdenes** de `regac` y del `make`, y explicarlo en
+  el manual, en los dos idiomas.

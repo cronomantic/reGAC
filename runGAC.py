@@ -441,6 +441,16 @@ class GAC_Interpreter:
             self.print(self.messages[self.ITSDARK])
         else:
             self.flags[self.FLAG_ROOM_DESC] = True
+            # The original starts a description at the left of the line it
+            # is on, and writes over what is there: measured on it, and what
+            # every machine does, see describe_location in
+            # z80/common/opcodes.asm.  A stream cannot write over anything,
+            # so the description starts a line of its own -- which is where
+            # the machine's lands, and what decides where its lines break.
+            # Under TEXT the original goes on along the same line.
+            if self.graphics and self.line_remain != self.width:
+                sys.stdout.write("\n")
+                self.line_remain = self.width
             if self.graphics:
                 self.draw_picture(self.locations[loc]["graphic_id"])
             self.print(self.locations[loc]["desc"])
@@ -561,8 +571,16 @@ class GAC_Interpreter:
                     # them ends the turn, and with it the table.  It refuses
                     # when the total *reaches* the strength, measured on it:
                     # with a strength of three it carries two things of one.
+                    # One the adventure does not have is not here either: the
+                    # original reads past the end of its table and finds some
+                    # other room there.  COGER AGUA at Bangkok, whose last
+                    # low priority entry is a GET of whatever noun was typed;
+                    # see op_get in z80/common/opcodes.asm.
                     s0 = self.stack.pop()
-                    if s0 in self.objects.keys():
+                    if s0 not in self.objects.keys():
+                        self.print(self.messages[self.CANTSEE] + "\n")
+                        done = True
+                    else:
                         obj = self.objects[s0]
                         if obj["loc"] == self.CARRIED_LOC:
                             self.print(self.messages[self.ALREADYHAVE] + "\n")
@@ -577,15 +595,15 @@ class GAC_Interpreter:
                             self.weight += obj["weight"]
                             obj["loc"] = self.CARRIED_LOC
                 elif cmd == "DROP":
+                    # And one it does not have is not in the hand: see GET.
                     s0 = self.stack.pop()
-                    if s0 in self.objects.keys():
-                        obj = self.objects[s0]
-                        if obj["loc"] == self.CARRIED_LOC:
-                            obj["loc"] = self.current_loc
-                            self.weight -= obj["weight"]
-                        else:
-                            self.print(self.messages[self.DONTHAVE] + "\n")
-                            done = True
+                    obj = self.objects.get(s0)
+                    if obj is not None and obj["loc"] == self.CARRIED_LOC:
+                        obj["loc"] = self.current_loc
+                        self.weight -= obj["weight"]
+                    else:
+                        self.print(self.messages[self.DONTHAVE] + "\n")
+                        done = True
                 elif cmd == "SWAP":
                     s0 = self.stack.pop()
                     s1 = self.stack.pop()
@@ -1008,7 +1026,12 @@ class GAC_Interpreter:
             return self.finished
 
         if not if_true and not if_true_lcp:
-            if self.verb == 0:
+            # The verb or the noun: a word it knows with nothing to do about
+            # it is "you cannot do that", and only an order with neither is
+            # "I do not understand".  Read in the original at $7B2C, and what
+            # the machines do: JARRO on its own at MegaCorp cannot be done.
+            # This looked at the verb alone.  See doc/pendiente.md.
+            if self.verb == 0 and self.noun1 == 0:
                 self.print(self.messages[self.NOTUNDERSTAND] + "\n")
             else:
                 self.print(self.messages[self.CANTDO] + "\n")

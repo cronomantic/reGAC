@@ -1012,4 +1012,25 @@ SAID = {
     "no GAC tables at $4000; give it longer, or type something to start it":
         "no hay tablas de GAC en $4000; hay que darle más tiempo, o teclear "
         "algo para que empiece",
+
+    # -- the adventure in ZX-V BASIC -----------------------------------------
+    "the adventure uses {count} letters outside ASCII and ZX-V has room for "
+    "{room}: {letters}":
+        "la aventura usa {count} letras fuera de ASCII y la ZX-V tiene sitio "
+        "para {room}: {letters}",
+    "there is no place on ZX-V for {char!r}":
+        "no hay sitio en la ZX-V para {char!r}",
+    "line {n} written twice": "la línea {n} se escribe dos veces",
+    "the adventure needs more lines than the BASIC has":
+        "la aventura necesita más líneas de las que tiene el BASIC",
+    "line {n} comes out longer than a line can be":
+        "la línea {n} sale más larga de lo que puede ser una línea",
+    "the adventure's tables take more lines than there are for them":
+        "las tablas de la aventura ocupan más líneas de las que hay para ellas",
+    "a condition of {table} keeps more on its stack than the BASIC can hold":
+        "una condición de {table} guarda en su pila más de lo que cabe en el "
+        "BASIC",
+    "ZX-V takes up to {most} rooms": "la ZX-V admite hasta {most} salas",
+    "ZX-V takes objects up to 255": "la ZX-V admite objetos hasta el 255",
+    "ZX-V takes up to {most} noises": "la ZX-V admite hasta {most} ruidos",
 }
