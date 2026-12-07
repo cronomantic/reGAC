@@ -179,6 +179,7 @@ ensamblador:
     python -m regac map      faro.gac mapa.svg      # el mapa
     python -m regac play     faro.gac solucion.txt  # ¿se puede ganar?
     python -m regac make     faro.toml              # construir
+    python -m regac zxv      faro.gac zxv/          # en BASIC, para la ZX-V
 
 **`compile`** convierte el fuente en la base de datos y se queja de lo que no
 entienda, diciendo fichero, línea y columna. **`check`** comprueba que la base
@@ -187,7 +188,7 @@ compilarlo da lo mismo— y que nada apunta a una sala, un objeto o un mensaje
 que no exista. **`text`** dice lo que ocupan los textos empaquetados, que es
 lo que decide si una aventura cabe en un 464.
 
-`check`, `text`, `lint`, `map`, `play` y `draw` leen el fuente o la base de
+`check`, `text`, `lint`, `map`, `play`, `draw` y `zxv` leen el fuente o la base de
 datos, lo mismo da; con `-m` se dice para qué máquina leer un fuente que
 guarda líneas para algunas. `decompile`, `render`, `checkgfx` y `build` leen
 sólo la base de datos, y con un fuente dicen que lo compile antes.
@@ -643,6 +644,20 @@ con la letra de la ROM. Sin eso, imprimirían en blanco en todas las máquinas.
 - **Spectrum Next.** `.nex`, en layer 2 y con color por píxel. `SAVE` y
   `LOAD` usan un fichero en la tarjeta, junto al `.nex`, con el nombre del
   proyecto y `.SAV`: `faro.nex` guarda en `FARO.SAV`.
+- **ZX-V.** No lleva intérprete en ensamblador: **`regac zxv` convierte la
+  aventura en un programa en el BASIC de la propia máquina**, que se abre y se
+  puede tocar en su editor. Deja dos ficheros, `faro.bas` y `faro.bin`, que van
+  juntos en la tarjeta. Se juega con `LOAD "faro.bas"` y `RUN`. Las condiciones
+  salen como líneas de BASIC y los textos como cadenas; la parte que es la
+  misma en todas, el analizador, el texto y las láminas, está en
+  [`zxv/`](../zxv). El nombre de los ficheros es el del fuente en minúsculas,
+  o el que se dé con `--name`: solo letras, cifras, `-` y `_`. La pantalla es
+  la del Spectrum, con la lámina arriba y el texto en las ocho filas de abajo.
+  Las letras acentuadas van en los gráficos de usuario, y los ruidos salen
+  por el AY. `SAVE` y `LOAD` usan un fichero en la tarjeta con el nombre de la
+  aventura. Al ser BASIC va más despacio: una lámina tarda en dibujarse en
+  torno a dos segundos, y hasta cinco las más cargadas. Y la memoria del BASIC es la que es: Los pájaros de
+  Bangkok deja unos 20 KB libres.
 - **PC con CGA.** Un `.EXE` de DOS con el nombre del proyecto, que corre en
   cualquier PC desde un XT a 4,77 MHz con una CGA o algo que haga su modo de
   320 por 200. Cuatro colores **elegidos para cada lámina** entre los que la
@@ -653,8 +668,8 @@ con la letra de la ROM. Sin eso, imprimirían en blanco en todas las máquinas.
   acabar la partida, una tecla vuelve a DOS. La tecla que se pulsa es la de la
   distribución que tenga DOS (`KEYB SP` y las demás).
 
-El **ancho de pantalla** no es el mismo en todas —32 columnas en Spectrum, MSX
-y Next; 40 en Amstrad y PC; 64 en PCW— y eso cambia dónde parten las líneas. Un
+El **ancho de pantalla** no es el mismo en todas —32 columnas en Spectrum, MSX,
+Next y ZX-V; 40 en Amstrad y PC; 64 en PCW— y eso cambia dónde parten las líneas. Un
 texto que quede bien en una puede quedar distinto en otra.
 
 ---
@@ -662,8 +677,9 @@ texto que quede bien en una puede quedar distinto en otra.
 ## 10. Las dos licencias, que son a propósito
 
 Las herramientas —todo lo que es Python— están bajo la **GPL v3**. Los
-intérpretes de [`z80/`](../z80) y [`x86/`](../x86), que son lo que acaba
-dentro de la aventura de otro, están bajo la **licencia MIT**: una aventura construida con esto **no
+intérpretes de [`z80/`](../z80) y [`x86/`](../x86), y los listados de
+[`zxv/`](../zxv), que son lo que acaba dentro de la aventura de otro, están
+bajo la **licencia MIT**: una aventura construida con esto **no
 arrastra ninguna obligación** de las herramientas que la construyeron.
 
 ---

@@ -182,6 +182,7 @@ Write, check, build. The checks are quick and ask for no assembler:
     python -m regac map      faro.gac map.svg       # the map
     python -m regac play     faro.gac solution.txt  # can it be won?
     python -m regac make     faro.toml              # build
+    python -m regac zxv      faro.gac zxv/          # in BASIC, for ZX-V
 
 **`compile`** turns the source into the database and complains about what it
 does not understand, saying file, line and column. **`check`** checks that the
@@ -190,7 +191,7 @@ compiled again, comes out the same -- and that nothing points at a room, an
 object or a message that is not there. **`text`** says what the packed text
 takes, which is what decides whether an adventure fits in a 464.
 
-`check`, `text`, `lint`, `map`, `play` and `draw` read the source or the
+`check`, `text`, `lint`, `map`, `play`, `draw` and `zxv` read the source or the
 database, either; `-m` says which machine to read a source for when it keeps
 lines for some. `decompile`, `render`, `checkgfx` and `build` read only the
 database, and given a source they say to compile it first.
@@ -649,6 +650,21 @@ blanks on every machine.
 - **Spectrum Next.** `.nex`, in layer 2 and with a colour to every pixel.
   `SAVE` and `LOAD` use a file on the card, beside the `.nex`, with the name of
   the project and `.SAV`: `faro.nex` saves in `FARO.SAV`.
+- **ZX-V.** It takes no interpreter in assembler: **`regac zxv` turns the
+  adventure into a program in the machine's own BASIC**, which opens in its
+  editor and can be changed there. It leaves two files, `faro.bas` and
+  `faro.bin`, which go together on the card. It is played with
+  `LOAD "faro.bas"` and `RUN`. The conditions come out as lines of BASIC and
+  the texts as strings; the part that is the same in every adventure, the
+  parser, the text and the pictures, is in [`zxv/`](../../zxv). The files are
+  named after the source, in lower case, or as `--name` says: letters, digits,
+  `-` and `_` only. The screen is the Spectrum's, with the picture above and
+  the text in the eight rows below. The accented letters go into the user
+  defined graphics, and the noises come out of the AY. `SAVE` and `LOAD` use
+  a file on the card with the name of the adventure. Being BASIC, it is
+  slower: a picture takes about two seconds to draw, and the busiest up to
+  five. And the BASIC
+  has the memory it has: Los pájaros de Bangkok leaves about 20 KB free.
 - **PC with a CGA.** A DOS `.EXE` with the name of the project, which runs on
   any PC from an XT at 4.77 MHz with a CGA or something that does its mode of
   320 by 200. Four colours **chosen for every picture** among those the CGA
@@ -660,7 +676,7 @@ blanks on every machine.
   the layout DOS has (`KEYB SP` and the rest).
 
 The **width of the screen** is not the same everywhere -- 32 columns on the
-Spectrum, the MSX and the Next; 40 on the Amstrad and the PC; 64 on the PCW --
+Spectrum, the MSX, the Next and ZX-V; 40 on the Amstrad and the PC; 64 on the PCW --
 and that changes where lines break. A text that looks right on one may come
 out differently on another.
 
@@ -669,8 +685,8 @@ out differently on another.
 ## 10. The two licences, which are on purpose
 
 The tools -- everything that is Python -- are under the **GPL v3**. The
-interpreters in [`z80/`](../../z80) and [`x86/`](../../x86), which are what
-ends up inside somebody else's adventure, are under the **MIT licence**: an
+interpreters in [`z80/`](../../z80) and [`x86/`](../../x86), and the listings
+in [`zxv/`](../../zxv), which are what ends up inside somebody else's adventure, are under the **MIT licence**: an
 adventure built with this **carries no obligation** from the tools that built
 it.
 

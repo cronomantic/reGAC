@@ -7,7 +7,8 @@ publícala en nueve máquinas de los ochenta con una sola orden, o rescata una
 de una cinta de 1986 y léela como fuente.
 
 Las nueve: el Spectrum 48, 128 y +3, el Amstrad CPC 464 y 6128, el Amstrad
-PCW, el MSX, el Spectrum Next y un PC con CGA, desde un XT a 4,77 MHz.
+PCW, el MSX, el Spectrum Next y un PC con CGA, desde un XT a 4,77 MHz. Y una
+de ahora, la ZX-V, en su propio BASIC.
 
 ## Instalación
 
@@ -81,6 +82,7 @@ se midió, en qué orden y por qué.
 | `regac render juego.json laminas/` | las láminas como PNG |
 | `regac text juego.gac` | lo que ocupa el texto empaquetado |
 | `regac make juego.toml --zip juego.zip` | todas las máquinas que nombra un proyecto |
+| `regac zxv juego.gac tarjeta/` | la aventura como un programa en el BASIC de la ZX-V |
 | `regac build`, `regac release` | una máquina, a mano |
 
 ## Las piezas
@@ -91,8 +93,9 @@ se midió, en qué orden y por qué.
 * **z80**: los intérpretes de las máquinas Z80: Spectrum, Amstrad CPC, Amstrad
   PCW, MSX y Spectrum Next.
 * **x86**: el intérprete del PC, en ensamblador 8086 para NASM.
-* **zxv**: el intérprete de ZX-V, en el BASIC de la propia máquina. Por ahora
-  dibuja las láminas, y todavía nada más de una aventura.
+* **zxv**: la parte fija de una aventura convertida al BASIC de la ZX-V: el
+  analizador, el texto, las láminas, los ruidos. `regac zxv` le añade la
+  aventura.
 * **runGAC.py**, **runGAC_pygame.py**: el intérprete en Python, en un terminal
   o detrás de una pantalla como la del Spectrum.
 * **deGAC.py**: una aventura sacada de una instantánea de Spectrum o de un

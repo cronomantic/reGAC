@@ -538,6 +538,38 @@ def dos_name(name):
     return (kept or "GAME")[:8]
 
 
+def cmd_zxv(args):
+    """The adventure as a program in ZX-V's own BASIC: a listing and a file
+    of bytes to go beside it on the card.  See regac/zxv.py."""
+    import re
+
+    from .zxv import ConvertError, convert
+
+    name = args.name or os.path.splitext(os.path.basename(args.input))[0]
+    name = name.lower()
+    # It goes into the listing as a string, and becomes the names of the
+    # files on the card and of the game saved there.
+    if not re.fullmatch(r"[a-z0-9_-]+", name):
+        sys.exit(_("ERROR: {name} will not do as a name on the card: letters, "
+                   "digits, - and _ only; give one with --name", name=name))
+    ddb = read_either(args)
+    try:
+        listing, data = convert(ddb, name)
+    except (ConvertError, BuildError) as e:
+        sys.exit(_("ERROR: {what}", what=e))
+    os.makedirs(args.output, exist_ok=True)
+    written = []
+    for suffix, content in ((".bas", listing), (".bin", data)):
+        path = os.path.join(args.output, name + suffix)
+        with open(path, "wb") as f:
+            f.write(content)
+        written.append(path)
+    print(f"{args.input} -> " + ", ".join(written))
+    print(_("  listing {listing} bytes, data {data} bytes; on ZX-V: "
+            "LOAD \"{name}.bas\" and RUN", listing=len(listing),
+            data=len(data), name=name))
+
+
 def cmd_make(args):
     """Build an adventure for every machine its project file names.
 
@@ -973,6 +1005,21 @@ def main():
                           "assemblers leave there, listings included "
                           "(default: a temporary folder, removed after)"))
     p.set_defaults(func=cmd_make)
+
+    p = sub.add_parser("zxv", help=_("the adventure as a program in ZX-V's "
+                                     "own BASIC, and its data"))
+    p.add_argument("input", help=_("source file, or JSON database"))
+    p.add_argument("output", help=_("the folder to write name.bas and "
+                                    "name.bin in"))
+    p.add_argument("-n", "--name",
+                   help=_("what the files are called on the card (default: "
+                          "the input's, in lower case)"))
+    p.add_argument("-m", "--machine", default="spectrum48",
+                   choices=sorted(MACHINE_LABELS),
+                   help=_("which machine to read a source for, for one that "
+                          "keeps some lines for some of them; the pictures "
+                          "are the Spectrum's"))
+    p.set_defaults(func=cmd_zxv)
 
     p = sub.add_parser("text", help=_("report what the text costs once packed"))
     p.add_argument("input", help=_("source file, or JSON database"))

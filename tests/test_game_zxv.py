@@ -255,3 +255,28 @@ def test_a_noise_lasts_and_moves_as_on_the_machines(tmp_path):
         lasts = (end - start) / SAMPLE_HZ
         assert abs(lasts - cycles / 3500000) < 1 / 60 + 0.005, (noise, lasts)
         assert (first < last) == (noise[2] < 0), (noise, first, last)
+
+
+# -- the command ---------------------------------------------------------------
+
+def test_the_command_writes_what_convert_gives(tmp_path):
+    import subprocess
+
+    done = subprocess.run(
+        [sys.executable, "-m", "regac", "zxv", FARO, str(tmp_path)],
+        cwd=ROOT, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    listing, data = convert(read_adventure(FARO, "spectrum48"), "faro")
+    assert (tmp_path / "faro.bas").read_bytes() == listing
+    assert (tmp_path / "faro.bin").read_bytes() == data
+
+
+def test_the_command_will_not_take_a_name_the_card_cannot(tmp_path):
+    import subprocess
+
+    done = subprocess.run(
+        [sys.executable, "-m", "regac", "zxv", FARO, str(tmp_path),
+         "--name", "el faro"],
+        cwd=ROOT, capture_output=True, text=True)
+    assert done.returncode != 0
+    assert not os.listdir(tmp_path)

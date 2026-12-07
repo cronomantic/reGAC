@@ -1014,6 +1014,26 @@ SAID = {
         "algo para que empiece",
 
     # -- the adventure in ZX-V BASIC -----------------------------------------
+    "the adventure as a program in ZX-V's own BASIC, and its data":
+        "la aventura como un programa en el BASIC de la ZX-V, con sus datos",
+    "the folder to write name.bas and name.bin in":
+        "la carpeta donde escribir nombre.bas y nombre.bin",
+    "what the files are called on the card (default: the input's, in lower "
+    "case)":
+        "cómo se llaman los ficheros en la tarjeta (por defecto, como la "
+        "entrada, en minúsculas)",
+    "which machine to read a source for, for one that keeps some lines for "
+    "some of them; the pictures are the Spectrum's":
+        "para qué máquina leer una fuente, en una que guarda líneas para "
+        "algunas de ellas; las láminas son las del Spectrum",
+    "ERROR: {name} will not do as a name on the card: letters, digits, - and "
+    "_ only; give one with --name":
+        "ERROR: {name} no vale como nombre en la tarjeta: solo letras, cifras, "
+        "- y _; se da uno con --name",
+    "  listing {listing} bytes, data {data} bytes; on ZX-V: LOAD "
+    "\"{name}.bas\" and RUN":
+        "  listado de {listing} bytes, datos de {data} bytes; en la ZX-V: "
+        "LOAD \"{name}.bas\" y RUN",
     "the adventure uses {count} letters outside ASCII and ZX-V has room for "
     "{room}: {letters}":
         "la aventura usa {count} letras fuera de ASCII y la ZX-V tiene sitio "

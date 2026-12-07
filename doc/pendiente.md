@@ -5906,5 +5906,8 @@ cuánto dura y hacia dónde va. El clic de las teclas suena con `BEEP`.
 
 **Falta**:
 
-- **Sacarlo por la línea de órdenes** de `regac` y del `make`, y explicarlo en
-  el manual, en los dos idiomas.
+- ~~**Sacarlo por la línea de órdenes** de `regac` y del `make`, y explicarlo
+  en el manual, en los dos idiomas.~~ **`regac zxv aventura.gac carpeta`**
+  deja `aventura.bas` y `aventura.bin`, con el nombre del fuente en minúsculas
+  o el de `--name`; en el manual, en los README y con prueba. **Queda el
+  `make`**: si la ZX-V tiene que ser un destino más de un proyecto.

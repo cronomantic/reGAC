@@ -8,7 +8,7 @@ read it as source.
 
 The nine: the Spectrum 48, 128 and +3, the Amstrad CPC 464 and 6128, the
 Amstrad PCW, the MSX, the Spectrum Next, and a PC with a CGA, from an XT at
-4.77 MHz up.
+4.77 MHz up. And one of today, ZX-V, in its own BASIC.
 
 ## Installing
 
@@ -84,6 +84,7 @@ made: what was measured, in what order and why.
 | `regac render game.json pictures/` | the pictures as PNG |
 | `regac text game.gac` | what the text takes, packed |
 | `regac make game.toml --zip game.zip` | every machine a project names |
+| `regac zxv game.gac card/` | the adventure as a program in ZX-V's BASIC |
 | `regac build`, `regac release` | one machine at a time, by hand |
 
 ## Components
@@ -94,8 +95,9 @@ made: what was measured, in what order and why.
 * **z80**: the interpreters of the Z80 machines -- Spectrum, Amstrad CPC,
   Amstrad PCW, MSX and Spectrum Next.
 * **x86**: the PC's interpreter, in 8086 assembler for NASM.
-* **zxv**: the ZX-V's interpreter, in that machine's own BASIC.  So far it
-  draws the pictures, and nothing else of an adventure yet.
+* **zxv**: the part every adventure converted to ZX-V's BASIC shares: the
+  parser, the text, the pictures, the noises.  `regac zxv` adds the adventure
+  to it.
 * **runGAC.py**, **runGAC_pygame.py**: the interpreter in Python, in a
   terminal or behind a Spectrum-like screen.
 * **deGAC.py**: an adventure out of a snapshot of a Spectrum or of an Amstrad
