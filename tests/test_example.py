@@ -124,12 +124,17 @@ def test_every_machine_it_names_comes_out(tmp_path):
     where = str(tmp_path / "salida")
     bundle = str(tmp_path / "faro.zip")
     regac("make", PROJECT, "--output", where, "--zip", bundle)
+    # A file at a time, by where it is: ZX-V writes two to its folder, and a
+    # folder at a time kept whichever the directory happened to list last,
+    # which on Linux was not the one the zip listed last.
     made = {}
     for folder in sorted(os.listdir(where)):
         for name in os.listdir(os.path.join(where, folder)):
-            made[folder] = os.path.getsize(os.path.join(where, folder, name))
-    assert set(made) == {"spectrum48", "spectrum128", "plus3", "cpc464",
-                         "cpc6128", "msx", "next", "pcw", "pc", "zxv"}, made
+            made[folder + "/" + name] = os.path.getsize(
+                os.path.join(where, folder, name))
+    assert {path.split("/")[0] for path in made} == {
+        "spectrum48", "spectrum128", "plus3", "cpc464", "cpc6128", "msx",
+        "next", "pcw", "pc", "zxv"}, made
     assert all(size > 1024 for size in made.values()), made
     # and the Next keeps its game under the project's name
     with open(os.path.join(where, "next", "faro.nex"), "rb") as f:
@@ -140,8 +145,7 @@ def test_every_machine_it_names_comes_out(tmp_path):
     import zipfile
 
     with zipfile.ZipFile(bundle) as z:
-        zipped = {name.split("/")[0]: z.getinfo(name).file_size
-                  for name in z.namelist()}
+        zipped = {name: z.getinfo(name).file_size for name in z.namelist()}
     assert zipped == made, f"the zip holds {zipped}"
 
 
