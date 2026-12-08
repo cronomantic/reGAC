@@ -22,13 +22,12 @@ import sys
 import os
 import argparse
 import json
+import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from regac.i18n import _, argparse_speaks  # noqa: E402
+from regac.zxfiles import MediaError, memory_of  # noqa: E402
 
-SEEKPOS = 0x1C1B  # Number of bytes to skip in a Spectrum snapshot
-MEM_BASE = 0x5C00  # First address it holds
-MEM_SIZE = 0xA400  # Number of bytes to load from it
 
 # Where each machine keeps the pointers to the tables.  The same interpreter
 # was carried from one to the next, so the tables themselves are the same
@@ -241,7 +240,8 @@ def valid_path(string):
     Returns:
         _type_: _description_
     """
-    if os.access(os.path.dirname(string), os.W_OK):
+    # a name with no folder in it is in the one it is run from
+    if os.access(os.path.dirname(string) or ".", os.W_OK):
         return string
     else:
         raise NotADirectoryError(string)
@@ -250,10 +250,11 @@ def valid_path(string):
 def load_file(file_path, machine=None):
     """The 64K the machine had, and which machine it was.
 
-    A Spectrum snapshot has no mark of its own and is known by its size; the
-    Amstrad and Commodore ones say so at the front.  A plain memory image,
-    which is what comes off an Amstrad disk, says nothing at all, so that one
-    has to be told.
+    The Amstrad and Commodore snapshots say so at the front.  A Spectrum's
+    snapshots and tapes -- .sna, .z80, .szx, .tap, .tzx -- are read by
+    regac/zxfiles.py, which knows them by their marks, their names and their
+    sizes.  A plain memory image, which is what comes off an Amstrad disk,
+    says nothing at all, so that one has to be told.
     """
     with open(file_path, "rb") as file:
         blob = file.read()
@@ -272,9 +273,16 @@ def load_file(file_path, machine=None):
         return settled(list(blob[at + 0x1A:at + 0x1A + 0x10000]) + [0] * 0x10000,
                        machine or "c64")
 
-    if len(blob) == 49179:
-        return settled([0] * MEM_BASE + list(blob[SEEKPOS:SEEKPOS + MEM_SIZE]),
-                       machine or "spectrum")
+    if machine in (None, "spectrum"):
+        # A Spectrum's snapshots and tapes, whichever way they are written:
+        # see regac/zxfiles.py.
+        try:
+            memory, kind = memory_of(blob, file_path)
+        except (MediaError, ValueError, IndexError, zlib.error) as e:
+            sys.exit(_("ERROR: {name}: {what}", name=file_path, what=e))
+        if memory is not None:
+            print(_("Read as a Spectrum {kind}", kind=kind))
+            return settled(list(memory), "spectrum")
 
     if len(blob) >= 0x10000:
         # A plain image of the memory, where a byte's address is where it sits
@@ -283,7 +291,9 @@ def load_file(file_path, machine=None):
                        "-m"))
         return settled(list(blob[:0x10000]), machine)
 
-    sys.exit(_("Invalid file size"))
+    sys.exit(_("ERROR: {name} is neither a Spectrum snapshot or tape nor an "
+               "Amstrad or Commodore snapshot; a plain image of the memory "
+               "has to be 64K, and -m say which machine", name=file_path))
 
 
 def peek1(sysram, addr):
@@ -1003,7 +1013,9 @@ def main():
         "input_path",
         type=file_path,
         metavar=_("INPUT_FILE"),
-        help=_("snapshot, or a plain image of the memory"),
+        help=_("a Spectrum snapshot (.sna, .z80, .szx) or tape (.tap, "
+               ".tzx), an Amstrad or Commodore snapshot, or a plain image "
+               "of the memory"),
     )
     arg_parser.add_argument(
         "-m",
@@ -1015,7 +1027,8 @@ def main():
         "output_path",
         type=valid_path,
         metavar=_("OUTPUT PATHS"),
-        help=_("json database file"),
+        help=_("the source to write, if it ends in .gac, or else the JSON "
+               "database"),
     )
 
     try:
@@ -1038,8 +1051,19 @@ def main():
     ddb = get_database(sysram)
     ddb_json = json.dumps(ddb)
 
-    with open(args.output_path, "w") as file:
-        file.write(ddb_json)
+    if args.output_path.lower().endswith(".gac"):
+        # Straight to source, which is what somebody rescuing an adventure
+        # wants: the same that regac decompile makes of the JSON, so the
+        # database goes through JSON first, as it would through a file.
+        from regac.srcgen import generate
+
+        name = os.path.splitext(os.path.basename(args.output_path))[0]
+        with open(args.output_path, "w", encoding="utf-8") as file:
+            file.write(generate(json.loads(ddb_json), name))
+    else:
+        with open(args.output_path, "w") as file:
+            file.write(ddb_json)
+    print(f"{args.input_path} -> {args.output_path}")
 
 
 if __name__ == "__main__":

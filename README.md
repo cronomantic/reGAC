@@ -100,8 +100,9 @@ made: what was measured, in what order and why.
   to it.
 * **runGAC.py**, **runGAC_pygame.py**: the interpreter in Python, in a
   terminal or behind a Spectrum-like screen.
-* **deGAC.py**: an adventure out of a snapshot of a Spectrum or of an Amstrad
-  disk, as JSON.
+* **deGAC.py**: an adventure out of a Spectrum snapshot or tape (`.sna`,
+  `.z80`, `.szx`, `.tap`, `.tzx`) or an Amstrad disk, as `.gac` source or as
+  JSON.
 * **disk.py**: a file off an Amstrad disk image, or a whole adventure off one
   laid out so that it could not be copied.
 * **grab.py**: a disk, a tape or a snapshot loaded on its machine, and what it

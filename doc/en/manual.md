@@ -603,13 +603,30 @@ named, which is how what does not fit the same everywhere is adjusted.
 
 ## 8. Starting from an adventure that already exists
 
-    python deGAC.py game.sna game.json        # from a snapshot
+    python deGAC.py game.tzx game.gac         # from a tape, to source
+    python deGAC.py game.sna game.json        # from a snapshot, to JSON
     python disk.py  game.dsk                  # from an Amstrad disk
     python grab.py  ...                       # loading it on its machine
 
-**`deGAC.py`** recognises by itself a snapshot of a Spectrum, one of CPCEMU
-and one of VICE; a plain image of memory has to be told what machine it comes
-from with `-m`. From there to readable source:
+**`deGAC.py`** recognises by itself what comes off a Spectrum: the snapshots
+`.sna` (48K and 128K), `.z80` (all three versions) and `.szx`, and the tapes
+`.tap` and `.tzx`. Also a snapshot of CPCEMU and one of VICE. A plain image of
+memory has to be told what machine it comes from with `-m`.
+
+A tape does not have to be loaded on any machine: each block goes where its
+header says, as `LOAD "" CODE` would put it. A block with no header, of the
+kind a loader of the game's own reads, goes where the database inside it
+says, which always starts at `$A1E5`. A block that holds none and has no
+header is left out. That reads the tapes of the four adventures of the time
+it was tried on (MegaCorp, Bangkok, Quijote and Vajillas, both parts of each),
+Bangkok's too, with its own loader. A tape whose blocks need their
+loader for more than placing them, unpacking them say, cannot be read this
+way; that is what `grab.py` is for.
+
+If the output ends in `.gac`, deGAC writes the source straight away, the
+same that `regac decompile` would make of the JSON. Otherwise it writes the
+JSON, the database `runGAC.py` and the other tools read, which is turned into
+source with:
 
     python -m regac decompile game.json game.gac
 

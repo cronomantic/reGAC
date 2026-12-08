@@ -5931,3 +5931,53 @@ cuánto dura y hacia dónde va. El clic de las teclas suena con `BEEP`.
   admite `banks`, `screen` ni `scale`. El fuente se lee con su propia
   etiqueta, `zxv`, sola como `next` y `pc`, y `regac zxv` lo lee igual. El faro
   la tiene en su proyecto, y la entrega lleva `zxv/` para poder construirla.
+
+### deGAC lee los ficheros de Spectrum, no solo las instantáneas de 48K
+
+**Pedido por el usuario**: que `deGAC.py` lea más formatos de Spectrum. Se
+miró UnGAC, de John Elliott, y **se dejó estar**: solo lee `.SNA` y pide
+convertir lo demás con otra herramienta. Así que no hay que alcanzar nada
+suyo.
+
+`regac/zxfiles.py` convierte cada formato en los 64K que tenía la máquina, y
+`deGAC.py` lo usa para el Spectrum:
+
+- **`.sna`** de 48K y de 128K. Del 128K se toma lo que veía el procesador: el
+  banco 5, el 2 y el que estuviera paginado.
+- **`.z80`** de las tres versiones, de 48K y de 128K, comprimido o no.
+- **`.szx`**, con las páginas comprimidas o no.
+- **`.tap` y `.tzx`**, sin cargarlos en ninguna máquina. Cada bloque va donde
+  dice su cabecera, como con `LOAD "" CODE`. **Un bloque sin cabecera** va
+  donde lo pone la puntuación de GAC que lleva dentro, que siempre está en
+  `$A1E5`. Si un bloque no la lleva y no tiene cabecera, se queda fuera. Del
+  `.tzx` se leen los bloques de velocidad normal, los turbo y los de datos
+  puros, y los demás se saltan.
+
+**Lo que se aprendió de la letra**: en una cinta no se cargan las variables
+del sistema si ningún bloque llega a ellas, así que `CHARS` se queda en cero
+y deGAC creía que la aventura escribía con la ROM. GAC guarda la letra propia
+de una aventura en `$9781`, justo debajo de la base de datos. **Todos los
+cargadores que hay apuntan `CHARS` ahí**: el BASIC de las Vajillas con
+`LD HL,$9681 : LD ($5C36),HL`, y el cargador propio de Bangkok byte a byte.
+Así que una cinta que no carga las variables del sistema recibe ese `CHARS`.
+Una que sí las carga, como las de Quijote y MegaCorp, deja el suyo: MegaCorp
+tiene la letra en otro sitio, `$FCFF`.
+
+**Comprobado**: las ocho cintas de `juegos/` dan, con deGAC, **exactamente la
+misma base de datos que sus instantáneas**, letra incluida, Bangkok con su
+bloque sin cabecera también. `tests/test_zxfiles.py` escribe cada formato
+como lo describe su especificación, a partir de una memoria conocida, y lo
+lee de vuelta. Cuatro de esas cintas se prueban contra sus instantáneas
+cuando están `juegos/` y `snapshots/`, que no van en el repositorio.
+
+**Lo que no se lee así**: una cinta cuyo cargador hace con los bloques algo
+más que colocarlos, como descomprimirlos o descifrarlos. Para eso está
+`grab.py`. Tampoco el disco del +3, que no ha hecho falta.
+
+De paso: `deGAC.py` no aceptaba un fichero de salida sin carpeta (`x.json` a
+secas), porque preguntaba si se podía escribir en la carpeta `""`.
+
+**Y escribe el fuente**, decidido por el usuario: si la salida acaba en
+`.gac`, deGAC escribe lo mismo que `regac decompile` sacaría de su JSON, así
+que rescatar una aventura es una orden. Con otra extensión, el JSON como
+antes.

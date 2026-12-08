@@ -932,7 +932,21 @@ SAID = {
         "No hay bloque C64MEM en esa instantánea",
     "Say which machine that memory image is from, with -m":
         "Hay que decir de qué máquina es esa imagen de la memoria, con -m",
-    "Invalid file size": "Tamaño de fichero no válido",
+    "ERROR: {name} is neither a Spectrum snapshot or tape nor an Amstrad or "
+    "Commodore snapshot; a plain image of the memory has to be 64K, and -m "
+    "say which machine":
+        "ERROR: {name} no es ni una instantánea o una cinta de Spectrum ni "
+        "una instantánea de Amstrad o de Commodore; una imagen plana de la "
+        "memoria tiene que ser de 64K, y -m decir de qué máquina",
+    "ERROR: {name}: {what}": "ERROR: {name}: {what}",
+    "Read as a Spectrum {kind}": "Leído como {kind} de Spectrum",
+    "a .z80 block unpacks to {got} bytes, not {size}":
+        "un bloque del .z80 sale de {got} bytes, no de {size}",
+    "too short to be a .z80": "demasiado corto para ser un .z80",
+    "nothing on that tape goes anywhere in memory":
+        "nada de esa cinta va a ningún sitio de la memoria",
+    "a TZX block of kind {kind} at {at}, which this does not know":
+        "un bloque de TZX de tipo {kind} en {at}, que esto no conoce",
     "This adventure printed with its machine's own letters, which are not "
     "in it: it gets Modern DOS 8x8 instead":
         "Esta aventura escribía con las letras de su máquina, que no están "
@@ -948,12 +962,17 @@ SAID = {
     "lpcs {n}": "baja prioridad {n}",
     "lcs {n}": "condiciones locales {n}",
     "gfx {n}": "láminas {n}",
-    "snapshot, or a plain image of the memory":
-        "instantánea, o una imagen plana de la memoria",
+    "a Spectrum snapshot (.sna, .z80, .szx) or tape (.tap, .tzx), an "
+    "Amstrad or Commodore snapshot, or a plain image of the memory":
+        "una instantánea (.sna, .z80, .szx) o una cinta (.tap, .tzx) de "
+        "Spectrum, una instantánea de Amstrad o de Commodore, o una imagen "
+        "plana de la memoria",
     "which machine it came off; only needed for a plain image":
         "de qué máquina salió; sólo hace falta para una imagen plana",
     "OUTPUT PATHS": "RUTAS_SALIDA",
-    "json database file": "fichero de base de datos json",
+    "the source to write, if it ends in .gac, or else the JSON database":
+        "el fuente que escribir, si acaba en .gac, o si no la base de datos "
+        "en JSON",
     "Processing file {name}...": "Procesando el fichero {name}...",
     "Reading it as {model}": "Leyéndolo como {model}",
     "Magic characters not found": "No están los caracteres mágicos",

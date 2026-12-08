@@ -600,13 +600,30 @@ que se digan, que es como se ajusta lo que no cabe igual en todas.
 
 ## 8. Partir de una aventura que ya existe
 
-    python deGAC.py juego.sna juego.json        # de una instantánea
+    python deGAC.py juego.tzx juego.gac         # de una cinta, al fuente
+    python deGAC.py juego.sna juego.json        # de una instantánea, al JSON
     python disk.py  juego.dsk                   # de un disco de Amstrad
     python grab.py  ...                         # cargándola en su máquina
 
-**`deGAC.py`** reconoce por sí solo una instantánea de Spectrum, una de CPCEMU
-y una de VICE; a una imagen plana de memoria hay que decirle de qué máquina
-viene con `-m`. De ahí a fuente legible:
+**`deGAC.py`** reconoce por sí solo lo que viene de un Spectrum: las
+instantáneas `.sna` (de 48K y de 128K), `.z80` (las tres versiones) y `.szx`,
+y las cintas `.tap` y `.tzx`. También una instantánea de CPCEMU y una de VICE.
+A una imagen plana de memoria hay que decirle de qué máquina viene con `-m`.
+
+Una cinta no hay que cargarla en ninguna máquina: cada bloque va donde dice su
+cabecera, como lo pondría `LOAD "" CODE`. Un bloque sin cabecera, de los que
+lee un cargador propio del juego, va donde lo pone la base de datos que lleva
+dentro, que siempre empieza en `$A1E5`. Si un bloque no la lleva y no tiene
+cabecera, se queda fuera. Así se leen las cintas de las cuatro aventuras de la época
+con que se ha probado (MegaCorp, Bangkok, el Quijote y las Vajillas, las dos
+partes de cada una), también la de Bangkok, con su cargador propio. Una cinta con
+bloques que necesiten su cargador para algo más que colocarlos, como
+descomprimirlos, no se puede leer así; para eso está `grab.py`.
+
+Si la salida acaba en `.gac`, deGAC escribe directamente el fuente, el mismo
+que sacaría `regac decompile` del JSON. Si no, escribe el JSON, la base de
+datos que leen `runGAC.py` y las demás herramientas, y que se pasa a fuente
+con:
 
     python -m regac decompile juego.json juego.gac
 

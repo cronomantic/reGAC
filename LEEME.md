@@ -98,8 +98,9 @@ se midió, en qué orden y por qué.
   aventura.
 * **runGAC.py**, **runGAC_pygame.py**: el intérprete en Python, en un terminal
   o detrás de una pantalla como la del Spectrum.
-* **deGAC.py**: una aventura sacada de una instantánea de Spectrum o de un
-  disco de Amstrad, en JSON.
+* **deGAC.py**: una aventura sacada de una instantánea o una cinta de
+  Spectrum (`.sna`, `.z80`, `.szx`, `.tap`, `.tzx`) o de un disco de Amstrad,
+  en fuente `.gac` o en JSON.
 * **disk.py**: un fichero de una imagen de disco de Amstrad, o una aventura
   entera de uno hecho para que no se pudiera copiar.
 * **grab.py**: un disco, una cinta o una instantánea cargados en su máquina, y
