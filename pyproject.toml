@@ -22,6 +22,12 @@ dependencies = [
 [project.scripts]
 regac = "regac.__main__:main"
 
+# Which folder is the package, said and not guessed: regac.py, the script
+# that runs regac from another folder, sits beside regac/, and poetry-core,
+# guessing from the name, finds both and will not choose.
+[tool.poetry]
+packages = [{ include = "regac" }]
+
 [project.optional-dependencies]
 dev = [
     "pytest (>=8.0)",

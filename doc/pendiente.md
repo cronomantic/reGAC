@@ -6011,3 +6011,10 @@ la carpeta `regac/` porque un paquete gana a un módulo del mismo nombre, así
 que `import regac` y `python -m regac` siguen encontrando la carpeta.
 `tests/test_launcher.py` lo prueba desde una carpeta aparte y con `-S`, para
 que no lo encuentre instalado. Va en la entrega.
+
+**Lo que rompió en el CI**: Python no se lía con `regac/` y `regac.py` juntos,
+pero poetry-core sí. Al instalar busca el paquete por el nombre del proyecto,
+encuentra los dos y se niega a elegir (`Both .../regac and .../regac.py
+exist`). Ahora `pyproject.toml` lo dice: `packages = [{ include = "regac" }]`
+en `[tool.poetry]`. El paquete lleva solo `regac/`, y la instalación editable
+deja la orden `regac` como antes.
