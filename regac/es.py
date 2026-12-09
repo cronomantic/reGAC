@@ -918,7 +918,6 @@ SAID = {
     "Could not load: {why}": "No se pudo cargar: {why}",
     "ERROR: Invalid python version": "ERROR: versión de Python no válida",
     "INPUT_FILE": "FICHERO_ENTRADA",
-    "JSON database file": "fichero de base de datos JSON",
     "ERROR: File not found: {name}": "ERROR: no se encuentra el fichero: {name}",
     "ERROR: Not a valid path: {name}": "ERROR: no es una ruta válida: {name}",
     "Invalid Database": "Base de datos no válida",

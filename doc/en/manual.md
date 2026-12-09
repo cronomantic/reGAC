@@ -52,14 +52,38 @@ of 1986 into readable source.
 `tools/` is where **every program that is not this project's own** goes, and
 it is not in the repository.
 
-Everything is called with `python -m regac` **from the folder of reGAC**.
-From another folder it says `No module named regac`; the files it is given
-can be anywhere.
+With nothing installed, **`regac.py`** calls it from any folder, as
+`deGAC.py` and `runGAC.py` are called, by the path to wherever reGAC is:
+
+    python E:\reGAC\regac.py make faro.toml
+
+The files it is given, and the project, can be anywhere: their paths are
+counted from where it is called. From reGAC's own folder `python -m regac`
+works too, which is how this manual's examples are written; from any other,
+`python -m regac` says `No module named regac`.
 
 Or it is installed as a command, **from its own folder**, and then `regac` on
-its own works from anywhere:
+its own works:
 
-    pip install -e .          # or: poetry install
+    pip install -e .          # into the Python in use
+    poetry install            # or into the project's virtual environment
+
+**There is no file called `regac` in the repository**: the folder `regac/` is
+the Python package, and the command is made by installing, from
+`[project.scripts]` in `pyproject.toml`. With `pip`, it goes among that
+Python's commands and works from any folder. With `poetry install`, it goes
+inside the project's virtual environment, `.venv`, and is only found with it
+activated (`.venv\Scripts\Activate.ps1` on Windows, `source
+.venv/bin/activate` on Linux and macOS) or through `poetry run regac ...`. If
+the terminal does not know `regac`, that is why.
+
+**Without a virtual environment** the system's Python is enough, if it is
+3.11 or newer.  Outside its standard library only **pygame-ce** is used, and
+only for the window of `regac draw` and for `runGAC_pygame.py`; everything
+else, `make` included, works without it.  For those two, `pip install
+pygame-ce`.  The tests also want `pytest` and `pytest-xdist`.  `pip install
+-e .` into that Python makes the `regac` command and brings pygame-ce; with
+`--no-deps`, it does not.
 
 It is installed pointing at the folder and not copied from it, because the
 interpreters it builds with are the folders beside it, `z80/` and `x86/`:
@@ -91,8 +115,7 @@ the assemblers, listings included, in case it has to be looked at.
 
 And to see it with no emulator at all:
 
-    python -m regac compile ejemplo/faro.gac faro.json
-    python runGAC.py faro.json
+    python runGAC.py ejemplo/faro.gac
 
 ---
 
@@ -226,10 +249,11 @@ the user's folder, and starting VS Code again.
 
 To try it without starting a machine:
 
-    python runGAC.py faro.json          # in the terminal
-    python runGAC_pygame.py faro.json   # behind a screen like the Spectrum's
+    python runGAC.py faro.gac           # in the terminal
+    python runGAC_pygame.py faro.gac    # behind a screen like the Spectrum's
 
-Both play the whole adventure, `SAVE` and `LOAD` included. A machine saves on
+They read the source or the JSON, either; `-m` says which machine to read a
+source for when it keeps lines for some. Both play the whole adventure, `SAVE` and `LOAD` included. A machine saves on
 its tape or disk and asks nothing; here a file needs a name, so one is asked
 for, and what is written is a JSON that can be opened and read. **It is not
 the file a machine saves**, nor could it be: the block of the Z80 carries

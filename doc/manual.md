@@ -52,14 +52,37 @@ de referencia con los que se compara lo nuestro y los emuladores que se
 usan a mano. Nada de la raíz del proyecto hace falta para trabajar salvo
 lo que el repositorio ya trae.
 
-Todo se llama con `python -m regac`, **desde la raíz del proyecto**. Desde otra
-carpeta dirá `No module named regac`; los ficheros que le pases sí pueden
-estar donde quieras.
+Sin instalar nada, **`regac.py`** lo llama desde cualquier carpeta, como
+`deGAC.py` y `runGAC.py`, con la ruta donde esté reGAC:
+
+    python E:\reGAC\regac.py make faro.toml
+
+Los ficheros que le pases, y el proyecto, pueden estar donde quieras: sus
+rutas se cuentan desde donde se llama. Desde la carpeta de reGAC vale también
+`python -m regac`, que es como están escritos los ejemplos de este manual;
+desde otra carpeta, `python -m regac` dice `No module named regac`.
 
 O se instala como orden, **desde el propio repositorio**, y entonces vale
-`regac` a secas desde cualquier carpeta:
+`regac` a secas:
 
-    poetry install          # o bien: pip install -e .
+    pip install -e .        # en el Python que se use
+    poetry install          # o en el entorno virtual del proyecto
+
+**No hay ningún fichero `regac` en el repositorio**: la carpeta `regac/` es el
+paquete de Python, y la orden la crea la instalación, a partir de
+`[project.scripts]` en `pyproject.toml`. Con `pip`, queda en las órdenes de ese
+Python y vale desde cualquier carpeta. Con `poetry install`, queda dentro del
+entorno virtual del proyecto, `.venv`, y solo se encuentra con él activado
+(`.venv\Scripts\Activate.ps1` en Windows, `source .venv/bin/activate` en
+Linux y macOS) o con `poetry run regac ...`. Si la terminal no conoce
+`regac`, es eso.
+
+**Sin entorno virtual** basta el Python del sistema, si es 3.11 o más nuevo.
+Fuera de su biblioteca estándar solo se usa **pygame-ce**, y solo para la
+ventana de `regac draw` y para `runGAC_pygame.py`; todo lo demás, `make`
+incluido, funciona sin él. Para esas dos, `pip install pygame-ce`. Las pruebas
+piden además `pytest` y `pytest-xdist`. `pip install -e .` en ese Python deja
+la orden `regac` y trae pygame-ce; con `--no-deps`, no lo trae.
 
 Se instala apuntando al repositorio y no copiándolo, porque los intérpretes
 con los que construye son las carpetas de al lado, `z80/` y `x86/`: por eso no
@@ -89,8 +112,7 @@ ensambladores, listados incluidos, por si hace falta mirarlo.
 
 Y para verla sin emulador ninguno:
 
-    python -m regac compile ejemplo/faro.gac faro.json
-    python runGAC.py faro.json
+    python runGAC.py ejemplo/faro.gac
 
 ---
 
@@ -224,10 +246,11 @@ la carpeta del usuario, y reiniciando VS Code.
 
 Para probar sin arrancar una máquina:
 
-    python runGAC.py faro.json          # en el terminal
-    python runGAC_pygame.py faro.json   # con una pantalla como la del Spectrum
+    python runGAC.py faro.gac           # en el terminal
+    python runGAC_pygame.py faro.gac    # con una pantalla como la del Spectrum
 
-Los dos juegan la aventura entera, `SAVE` y `LOAD` incluidos. Una máquina
+Leen el fuente o el JSON, lo mismo da; con `-m` se dice para qué máquina leer
+un fuente que guarda líneas para algunas. Los dos juegan la aventura entera, `SAVE` y `LOAD` incluidos. Una máquina
 guarda en la cinta o en el disco y no pregunta nada; aquí un fichero necesita
 nombre, así que se pide uno, y lo que se escribe es un JSON que se puede
 abrir y mirar. **No es el mismo fichero que guarda una máquina**, ni podría

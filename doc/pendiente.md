@@ -5981,3 +5981,33 @@ secas), porque preguntaba si se podía escribir en la carpeta `""`.
 `.gac`, deGAC escribe lo mismo que `regac decompile` sacaría de su JSON, así
 que rescatar una aventura es una orden. Con otra extensión, el JSON como
 antes.
+
+### reGAC sin entorno virtual
+
+**Pedido por el usuario**: poder trabajar sin el entorno virtual. Fuera de la
+biblioteca estándar solo se usa **pygame-ce**, y solo en la ventana de
+`regac draw` y en `runGAC_pygame.py`, que lo importan al abrirla. Con el
+Python del sistema (3.14) y sin pygame funcionan `check`, `play`, `map`,
+`zxv`, `make` de las diez máquinas, `deGAC.py` y `runGAC.py`. La
+documentación, en los dos idiomas, cuenta ahora que no hay ningún fichero
+`regac`, que la orden la crea la instalación y dónde queda según se instale
+con `pip` o con Poetry.
+
+**Lo que salió al probarlo**: `runGAC.py` y `runGAC_pygame.py` abrían el JSON
+con la codificación del sistema, y en Windows eso no es UTF-8, que es lo que
+escribe regac. Cualquier aventura con un acento fallaba antes de empezar. En
+el entorno virtual no se notaba porque las pruebas los llaman desde dentro.
+Ahora leen el fichero como las órdenes de `regac`: fuente `.gac` o JSON, con
+`-m` para la máquina. Y `runGAC.py`, cuando las órdenes le llegan redirigidas
+y se acaban, termina la partida en vez de dar un `EOFError`.
+
+**Y desde fuera de reGAC, sin instalar**: los proyectos no viven en la
+carpeta de reGAC, y `python -m regac` solo encuentra el paquete desde ella.
+**Decidido por el usuario**: nada de `PYTHONPATH`. `deGAC.py` y `runGAC.py`
+ya funcionaban desde cualquier sitio, porque Python busca lo que importa un
+script en la carpeta del script. **`regac.py`**, en la raíz, hace lo mismo
+para `regac`: `python ruta\regac.py make faro.toml`. Puede llamarse igual que
+la carpeta `regac/` porque un paquete gana a un módulo del mismo nombre, así
+que `import regac` y `python -m regac` siguen encontrando la carpeta.
+`tests/test_launcher.py` lo prueba desde una carpeta aparte y con `-S`, para
+que no lo encuentre instalado. Va en la entrega.

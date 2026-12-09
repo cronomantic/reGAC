@@ -27,14 +27,30 @@ carpeta:
 
     pip install -e .
 
-que hace de `regac` una orden propia; `python -m regac` hace lo mismo desde
-dentro de la carpeta sin instalar nada. Se instala apuntando a la carpeta y
+que hace de `regac` una orden propia. Sin instalar nada,
+`python E:\reGAC\regac.py` hace lo mismo desde cualquier carpeta, como
+se llaman `deGAC.py` y `runGAC.py`. Se instala apuntando a la carpeta y
 no copiándola, porque los intérpretes con los que construye son las carpetas
 de al lado, `z80/` y `x86/`. Desde una copia del repositorio es igual, o
 `poetry install`.
 
+**No hay ningún fichero `regac` en la carpeta**: `regac/` es el paquete de
+Python, y la orden la crea la instalación. Con `pip`, queda en las órdenes
+del Python con que se instaló. Con `poetry install`, queda dentro del entorno
+virtual del proyecto, `.venv`, y solo se encuentra con ese entorno activado
+(`.venv\Scripts\Activate.ps1` en Windows, `source .venv/bin/activate` en
+Linux y macOS) o con `poetry run regac ...`. Si la terminal dice que no
+conoce `regac`, es eso; `regac.py` vale siempre.
+
+**Sin entorno virtual** basta el Python del sistema, si es 3.11 o más nuevo.
+Fuera de su biblioteca estándar solo se usa **pygame-ce**, y solo para la
+ventana de `regac draw` y para `runGAC_pygame.py`; todo lo demás, `make`
+incluido, funciona sin él. Para esas dos, `pip install pygame-ce`. Las pruebas
+piden además `pytest` y `pytest-xdist`. `pip install -e .` en ese Python deja
+la orden `regac` y trae pygame-ce; con `--no-deps`, no lo trae.
+
 La release trae además `example-faro-<versión>.zip`: la aventura de ejemplo
-ya construida para las nueve máquinas, para cargarla en un emulador sin más.
+ya construida para las diez máquinas, para cargarla en un emulador sin más.
 
 Las herramientas hablan en español o en inglés, según esté el sistema; la
 variable `REGAC_LANG`, `es` o `en`, elige una diga lo que diga el sistema.
@@ -43,15 +59,15 @@ variable `REGAC_LANG`, `es` o `en`, elige una diga lo que diga el sistema.
 
     regac make ejemplo/faro.toml
 
-construye *El faro de Santa Bárbara*, el ejemplo, para las nueve máquinas, en
-`ejemplo/salida/`. Para jugarlo sin máquina ninguna:
+construye *El faro de Santa Bárbara*, el ejemplo, para las diez máquinas, en
+`ejemplo/salida/`. (`regac` es la orden que deja la instalación; sin
+instalar, `python regac.py`, con su ruta desde otra carpeta.) Para jugarlo sin máquina ninguna:
 
     regac play ejemplo/faro.gac ejemplo/solucion.txt --expect "Fin de la aventura"
 
 o, para teclear uno mismo las órdenes:
 
-    regac compile ejemplo/faro.gac faro.json
-    python runGAC.py faro.json
+    python runGAC.py ejemplo/faro.gac
 
 ## Documentación
 

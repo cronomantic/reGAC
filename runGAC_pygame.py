@@ -37,7 +37,8 @@ from regac.i18n import _, argparse_speaks
 from regac.text import INK_ARG_FIRST, INK_CHAR
 
 GFX_CHAR_WIDTH = SpectrumDevice.char_width
-from runGAC import GAC_Interpreter
+from runGAC import GAC_Interpreter, read_input
+from regac.srcparse import MACHINE_LABELS
 
 
 
@@ -470,7 +471,12 @@ if __name__ == "__main__":
         "input_path",
         type=file_path,
         metavar=_("INPUT_FILE"),
-        help=_("JSON database file"),
+        help=_("source file, or JSON database"),
+    )
+    arg_parser.add_argument(
+        "-m", "--machine", default="spectrum48",
+        choices=sorted(MACHINE_LABELS),
+        help=_("which machine to read a source for"),
     )
 
     try:
@@ -480,8 +486,7 @@ if __name__ == "__main__":
     except NotADirectoryError as f2:
         sys.exit(_("ERROR: Not a valid path: {name}", name=f2))
 
-    with open(args.input_path) as f:
-        ddb = json.load(f)
+    ddb = read_input(args.input_path, args.machine)
 
     ddb = GAC_Interpreter_Pygame(ddb)
     if not ddb.start_adventure():

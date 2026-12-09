@@ -15,6 +15,7 @@ x86
 zxv/LICENSE
 zxv/game.bas
 zxv/picture.bas
+regac.py
 runGAC.py
 runGAC_pygame.py
 deGAC.py

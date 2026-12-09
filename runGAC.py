@@ -26,6 +26,7 @@ import random
 import platform
 
 from regac.i18n import _, argparse_speaks
+from regac.srcparse import MACHINE_LABELS
 from regac.text import expand, filled, plain, typed
 
 
@@ -1261,7 +1262,12 @@ class GAC_Interpreter:
 
     def input(self):
         self.line_remain = self.width
-        return input()
+        # When the orders come from a file and run out, the game is over,
+        # the way it is when a test's orders run out, and not a traceback.
+        try:
+            return input()
+        except EOFError:
+            return None
 
     def wait_key_or_timeout(self, timeout_frames):
         timeout = timeout_frames / 50
@@ -1278,6 +1284,23 @@ class GAC_Interpreter:
         return True
 
 
+def read_input(path, machine):
+    """An adventure out of its source or its JSON, as regac's commands read
+    them.  This read only JSON, and in whatever the system's encoding was:
+    on Windows that is not UTF-8, which is what regac writes, so anything
+    with an accent in it fell over before the game began."""
+    from regac.srcparse import SourceError
+    from regac.viewer import read_adventure
+
+    try:
+        return read_adventure(path, machine)
+    except (SourceError, OSError) as e:
+        sys.exit(_("ERROR: {what}", what=e))
+    except ValueError as e:
+        sys.exit(_("ERROR: {path} is not a JSON database ({why})", path=path,
+                   why=e))
+
+
 def main():
     if sys.version_info[0] < 3:  # Python 2
         sys.exit(_("ERROR: Invalid python version"))
@@ -1292,7 +1315,12 @@ def main():
         "input_path",
         type=file_path,
         metavar=_("INPUT_FILE"),
-        help=_("JSON database file"),
+        help=_("source file, or JSON database"),
+    )
+    arg_parser.add_argument(
+        "-m", "--machine", default="spectrum48",
+        choices=sorted(MACHINE_LABELS),
+        help=_("which machine to read a source for"),
     )
 
     try:
@@ -1302,8 +1330,7 @@ def main():
     except NotADirectoryError as f2:
         sys.exit(_("ERROR: Not a valid path: {name}", name=f2))
 
-    with open(args.input_path) as f:
-        ddb = json.load(f)
+    ddb = read_input(args.input_path, args.machine)
 
     ddb = GAC_Interpreter(ddb, 32)
     if not ddb.start_adventure():

@@ -26,14 +26,32 @@ From a release, download `regac-<version>.zip`, unzip it, and in its folder:
 
     pip install -e .
 
-which makes `regac` a command of its own; `python -m regac` does the same
-from inside the folder without installing anything.  It is installed pointing
+which makes `regac` a command of its own.  Without installing anything,
+`python E:\reGAC\regac.py` does the same from any folder, the way
+`deGAC.py` and `runGAC.py` are run.  It is installed pointing
 at the folder and not copied from it, because the interpreters it builds with
 are the folders beside it, `z80/` and `x86/`.  From a clone of the repository
 it is the same, or `poetry install`.
 
+**There is no file called `regac` in the folder**: `regac/` is the Python
+package, and the command is made by installing.  With `pip`, it goes among
+the commands of the Python it was installed with.  With `poetry install`, it
+goes inside the project's virtual environment, `.venv`, and is only found
+with that environment activated (`.venv\Scripts\Activate.ps1` on Windows,
+`source .venv/bin/activate` on Linux and macOS) or through
+`poetry run regac ...`.  If the terminal does not know `regac`, that is why;
+`regac.py` always works.
+
+**Without a virtual environment** the system's Python is enough, if it is
+3.11 or newer.  Outside its standard library only **pygame-ce** is used, and
+only for the window of `regac draw` and for `runGAC_pygame.py`; everything
+else, `make` included, works without it.  For those two, `pip install
+pygame-ce`.  The tests also want `pytest` and `pytest-xdist`.  `pip install
+-e .` into that Python makes the `regac` command and brings pygame-ce; with
+`--no-deps`, it does not.
+
 The release also carries `example-faro-<version>.zip`: the example adventure
-already built for the nine machines, to load in an emulator straight away.
+already built for the ten machines, to load in an emulator straight away.
 
 The tools speak English or Spanish, whichever the system is set to; the
 variable `REGAC_LANG`, `en` or `es`, chooses one whatever the system says.
@@ -42,15 +60,15 @@ variable `REGAC_LANG`, `en` or `es`, chooses one whatever the system says.
 
     regac make ejemplo/faro.toml
 
-builds *El faro de Santa Bárbara*, the example, for the nine machines, into
-`ejemplo/salida/`.  To play it without any machine:
+builds *El faro de Santa Bárbara*, the example, for the ten machines, into
+`ejemplo/salida/`.  (`regac` is the command installing makes; without
+installing, `python regac.py`, with its path from another folder.)  To play it without any machine:
 
     regac play ejemplo/faro.gac ejemplo/solucion.txt --expect "Fin de la aventura"
 
 or, to type the orders yourself:
 
-    regac compile ejemplo/faro.gac faro.json
-    python runGAC.py faro.json
+    python runGAC.py ejemplo/faro.gac
 
 The example is in Spanish, like the adventures of 1986 this project started
 from; an adventure can be written in any language with the Latin alphabet.
